@@ -8,10 +8,10 @@ Stand: 01.12.2026
 
 | Datei | Inhalt |
 |---|---|
-| `src/tuersteuerung_umkleide.c` | Funktionsbeschreibung als C-Pseudocode, gegliedert nach GRAFCET (gleiche Schrittnummern) |
-| `doc/grafcet.html` | GRAFCET nach DIN EN 60848 mit Übergangstabelle, Variablenliste, Zuweisungen und Schaltbild der fest verdrahteten Entriegelung |
-| `doc/flussdiagramm.png` | Ursprüngliches Ablaufschema (Flussdiagramm) des Gastbesuchs |
-| `tools/` | (optional) Python-Skripte, die die GRAFCET-Seite erzeugen |
+| `tuersteuerung_umkleide.c` | Funktionsbeschreibung als C-Pseudocode, gegliedert nach GRAFCET (gleiche Schrittnummern) |
+| `grafcet.html` | GRAFCET nach DIN EN 60848 mit Übergangstabelle, Variablenliste, Zuweisungen und Schaltbild der fest verdrahteten Entriegelung |
+| `flussdiagramm.png` | Ursprüngliches Ablaufschema (Flussdiagramm) des Gastbesuchs |
+
 
 Das Zustandsdiagramm (UML) liegt als Bild ab.
 
