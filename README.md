@@ -13,7 +13,7 @@ Stand: 01.12.2026
 | `doc/flussdiagramm.png` | Ursprüngliches Ablaufschema (Flussdiagramm) des Gastbesuchs |
 | `tools/` | (optional) Python-Skripte, die die GRAFCET-Seite erzeugen |
 
-Das Zustandsdiagramm (UML) liegt als Whiteboard vor und ist hier nicht enthalten. Bei Bedarf als PDF oder Bild exportieren und unter `doc/` ablegen.
+Das Zustandsdiagramm (UML) liegt als Bild ab.
 
 Der Pseudocode ist eine **Spezifikation**, kein lauffähiges Programm. Alle Hardwarezugriffe sind als `extern`-Funktionen deklariert und müssen bei der Umsetzung auf der Zielsteuerung (SPS) durch echte Ein- und Ausgänge ersetzt werden. Syntaxprüfung:
 
