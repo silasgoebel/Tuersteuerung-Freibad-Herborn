@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Testmodell Türsteuerung Umkleide</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%230A6A86%22%2F%3E%3Cpath%20d%3D%22M10%2026V7h9l3%202v17%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2217%22%20r%3D%221.6%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>
+/* Layout: ein Arbeitsbildschirm. Links der Grundriss mit Bedienung und Szenarien,
+   rechts Steuerung, Anzeigen und Leitstand. Darunter Auffälligkeiten, Protokoll, Bauteile. */
+:root{
+  --bg:#E9EEF1; --flaeche:#FFFFFF; --flaeche2:#F2F5F7; --tinte:#14222C; --leise:#566772; --linie:#C5D0D7;
+  --wand:#1B2A35; --boden-flur:#E1DDD2; --boden-kabine:#F8FAFB; --wasser:#BCE2EA; --fuge:#9CCFDA; --masse:#CDD5DA; --schraff:#AEB9C0;
+  --akzent:#0A6A86; --akzent-weich:#D9EEF3; --auf-akzent:#FFFFFF; --person2:#7A4B9A;
+  --rot:#CF3A30; --gruen:#27925A; --amber:#C98B00; --lampe-aus:#B4BFC6; --auf-signal:#FFFFFF;
+  --warn-flaeche:#FBEAE8; --hinweis-flaeche:#FFF4D6;
+  --f-kopf:"Bahnschrift SemiCondensed","Bahnschrift","DIN Alternate","Arial Narrow",Arial,sans-serif;
+  --f-text:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F171C; --flaeche:#17222A; --flaeche2:#1D2A33; --tinte:#E4ECF0; --leise:#93A5B0; --linie:#2D3D48;
+  --wand:#D3DDE3; --boden-flur:#2B2E2C; --boden-kabine:#1F2B33; --wasser:#12424F; --fuge:#1B5868; --masse:#253139; --schraff:#3A4852;
+  --akzent:#57BCD6; --akzent-weich:#143642; --auf-akzent:#06222B; --person2:#B48AD6;
+  --rot:#F0584C; --gruen:#3FBF7A; --amber:#F2B93B; --lampe-aus:#3A4A55; --auf-signal:#0F171C;
+  --warn-flaeche:#3A1E1C; --hinweis-flaeche:#3A3015; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0F171C; --flaeche:#17222A; --flaeche2:#1D2A33; --tinte:#E4ECF0; --leise:#93A5B0; --linie:#2D3D48;
+  --wand:#D3DDE3; --boden-flur:#2B2E2C; --boden-kabine:#1F2B33; --wasser:#12424F; --fuge:#1B5868; --masse:#253139; --schraff:#3A4852;
+  --akzent:#57BCD6; --akzent-weich:#143642; --auf-akzent:#06222B; --person2:#B48AD6;
+  --rot:#F0584C; --gruen:#3FBF7A; --amber:#F2B93B; --lampe-aus:#3A4A55; --auf-signal:#0F171C;
+  --warn-flaeche:#3A1E1C; --hinweis-flaeche:#3A3015; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--tinte);font-family:var(--f-text);font-size:14px;line-height:1.5}
+.rahmen{max-width:1320px;margin:0 auto;padding-block:22px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-kopf);font-weight:600;margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:30px;letter-spacing:.005em}
+h2{font-size:19px}
+h3{font-size:15px}
+p{margin:0}
+.ober{font-family:var(--f-kopf);font-weight:500;font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--akzent)}
+.leise{color:var(--leise)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.kopf{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.kopf-text{display:flex;flex-direction:column;gap:6px;max-width:68ch;min-width:0}
+.zeit{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.zeit-zeile{display:flex;gap:10px;align-items:baseline}
+.uhr{font-family:var(--f-mono);font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.gruppe{display:flex;flex-wrap:wrap;gap:4px}
+
+button{font:inherit;color:inherit;cursor:pointer}
+.kn{border:1px solid var(--linie);background:var(--flaeche);border-radius:6px;padding:8px 12px;min-height:38px;text-align:left;line-height:1.25}
+.kn:hover{border-color:var(--akzent)}
+.kn:focus-visible,.kn-seg:focus-visible,input:focus-visible,select:focus-visible,.sz:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+.kn[disabled]{opacity:.5;cursor:default}
+.kn.haupt{background:var(--akzent);border-color:var(--akzent);color:var(--auf-akzent);font-weight:400}
+.kn.not{border-color:var(--rot);color:var(--rot)}
+.kn small{display:block;font-size:12px;opacity:.85}
+.kn-seg{border:1px solid var(--linie);background:var(--flaeche);padding:6px 11px;min-height:34px;font-family:var(--f-mono);font-size:13px}
+.kn-seg:first-child{border-radius:6px 0 0 6px}.kn-seg:last-child{border-radius:0 6px 6px 0}
+.kn-seg+.kn-seg{margin-left:-1px}
+.kn-seg[aria-pressed="true"]{background:var(--tinte);color:var(--flaeche);border-color:var(--tinte);position:relative}
+
+.variante{background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.var-kopf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.variante summary{cursor:pointer;color:var(--akzent);font-weight:500}
+.variante ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;max-width:92ch}
+.variante details p{margin-top:10px;max-width:92ch}
+.haupt-raster{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}
+.spalte{display:flex;flex-direction:column;gap:20px;min-width:0}
+@media (max-width:980px){.haupt-raster{grid-template-columns:minmax(0,1fr)}
+  /* eine Spalte: Plan, direkt darunter das Bedienfeld, dann der Rest */
+  .spalte{display:contents}.haupt-raster>.spalte>*{order:4}.haupt-raster .blatt{order:1}#bedienung{order:2}.haupt-raster .plankopf{order:3}#szenarien{order:3}}
+
+.blatt{background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;overflow:hidden}
+.plan-rollen{overflow-x:auto}
+#plan{display:block;width:100%;min-width:660px;height:auto}
+@media (max-width:720px){#plan{min-width:0}}
+#plan.schmal .nur-breit{display:none}
+.plankopf{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--linie);font-family:var(--f-kopf);font-size:13px;letter-spacing:.04em;color:var(--leise)}
+.dock,.bed-rest{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dock-ansage{display:none;background:var(--akzent-weich);border-radius:6px;padding:8px 10px;font-size:13.5px;line-height:1.4}
+@media (max-width:720px){
+  /* Handy: Plan oben, Bedienfeld unten am Bildrand angeheftet */
+  .haupt-raster{display:flex;flex-direction:column;align-items:stretch}
+  .blatt .ansage{display:none}
+  #bedienung{display:contents}
+  #bedienung>h2{display:none}
+  .dock{order:2;position:sticky;bottom:0;z-index:5;background:var(--flaeche);border:1px solid var(--linie);border-radius:10px 10px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px;box-shadow:0 -6px 18px rgb(0 0 0 / .18);max-height:52vh;overflow:auto}
+  .dock-ansage{display:block}
+  .bed-rest{order:2;background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:12px 14px}
+  .bed-rest .trenn{display:none}
+  .dock .aktionen{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .dock .kn{min-height:44px;padding:5px 10px;font-size:13.5px}
+  .dock .kn small{font-size:11.5px}
+  .dock .pwahl{min-height:34px;padding:3px 12px 3px 5px}
+  .dock .pwahl .punkt{width:20px;height:20px}
+  .dock .rueck{min-height:0;font-size:13px}
+  .dock .rueck:empty{display:none}
+}
+.plankopf{border-top:0;padding:0 4px;margin-top:-10px;justify-content:flex-start}
+.ansage{padding:12px 14px;border-top:1px solid var(--linie);background:var(--akzent-weich);display:flex;flex-direction:column;gap:2px;min-height:64px}
+.ansage .marke{font-family:var(--f-kopf);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--akzent)}
+.ansage.ergebnis{background:var(--hinweis-flaeche)}
+
+.abschnitt{display:flex;flex-direction:column;gap:10px;min-width:0}
+.feld{background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.trenn{border:0;border-top:1px solid var(--linie);margin:2px 0}
+.personen{display:flex;flex-wrap:wrap;gap:8px}
+.pwahl{display:flex;align-items:center;gap:8px;border:1px solid var(--linie);background:var(--flaeche);border-radius:999px;padding:5px 14px 5px 6px;min-height:38px}
+.pwahl[aria-pressed="true"]{border-color:var(--tinte);box-shadow:inset 0 0 0 1px var(--tinte)}
+.pwahl .punkt{width:24px;height:24px;border-radius:50%;background:var(--akzent)}
+.pwahl[data-p="B"] .punkt{background:var(--person2)}
+.aktionen{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.rueck{min-height:21px;color:var(--leise)}
+.rueck.fehl{color:var(--rot)}
+.haken{display:flex;flex-wrap:wrap;gap:6px 18px}
+label.h{display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+label.h input{margin-top:3px;flex:none}
+select{font:inherit;color:inherit;background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:4px 8px}
+
+.szliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.sz{border:1px solid var(--linie);background:var(--flaeche);border-radius:6px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:3px}
+.sz:hover{border-color:var(--akzent)}
+.sz b{font-family:var(--f-kopf);font-weight:600;font-size:15px;line-height:1.2}
+.sz span{font-size:12.5px;color:var(--leise);line-height:1.35}
+.sz[aria-current="true"]{border-color:var(--akzent);background:var(--akzent-weich)}
+
+.zustand{font-family:var(--f-mono);font-weight:500;font-size:24px;line-height:1.1;letter-spacing:-.01em}
+.zustand.notfall{color:var(--rot)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0}
+.kv dt{color:var(--leise)}.kv dd{margin:0}
+.pille{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;border:1px solid var(--linie)}
+.pille.zu{background:var(--rot);border-color:var(--rot);color:var(--auf-signal)}
+.pille.frei{background:var(--gruen);border-color:var(--gruen);color:var(--auf-signal)}
+.pille.offen{background:var(--amber);border-color:var(--amber);color:var(--auf-signal)}
+.uhren{display:flex;flex-direction:column;gap:3px;font-family:var(--f-mono);font-size:13px;min-height:20px}
+.lz{display:flex;align-items:center;gap:9px}
+.lz i{width:13px;height:13px;border-radius:50%;background:var(--lampe-aus);flex:none}
+.lz i.rot{background:var(--rot)}.lz i.gruen{background:var(--gruen)}.lz i.amber{background:var(--amber)}
+.lz .zwei{display:flex;gap:3px;flex:none}
+.lz span.n{color:var(--leise);min-width:118px}
+.meld{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:3px 14px}
+.meld li{display:flex;gap:8px;align-items:center;color:var(--leise)}
+.meld li i{width:9px;height:9px;border-radius:2px;background:var(--lampe-aus);flex:none}
+.meld li.an{color:var(--tinte);font-weight:500}
+.meld li.an i{background:var(--amber)}
+.meld li.an.alarm i{background:var(--rot)}
+
+.unten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+@media (max-width:860px){.unten{grid-template-columns:minmax(0,1fr)}}
+.auff{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.auff li{padding:8px 11px;border-radius:6px;background:var(--hinweis-flaeche);display:flex;gap:10px;align-items:baseline}
+.auff li.kritisch{background:var(--warn-flaeche)}
+.auff li .z{font-family:var(--f-mono);font-size:12px;color:var(--leise);flex:none}
+.log{max-height:300px;overflow:auto;font-size:13px;display:flex;flex-direction:column;border-top:1px solid var(--linie)}
+.log div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:3px 0;border-bottom:1px solid var(--linie)}
+.log .z{font-family:var(--f-mono);color:var(--leise);font-size:12px;padding-top:1px}
+.log .sps{font-family:var(--f-mono);font-size:12.5px}
+.log .warn{color:var(--rot)}.log .glt{color:var(--amber)}.log .fehl{color:var(--rot)}
+.tab-rollen{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--linie);vertical-align:top}
+th{font-family:var(--f-kopf);font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--leise)}
+td.num{font-family:var(--f-mono);white-space:nowrap}
+
+/* Grundriss */
+.z-flur{fill:var(--boden-flur)}.z-kabine{fill:var(--boden-kabine)}.z-becken{fill:var(--wasser)}.z-masse{fill:var(--masse)}
+.zone{cursor:pointer}
+.fuge{stroke:var(--fuge);stroke-width:1}.schraff{stroke:var(--schraff);stroke-width:1.2}
+.wand{stroke:var(--wand);stroke-width:8;stroke-linecap:square;fill:none}
+.blatt-t{stroke:var(--wand);stroke-width:4;stroke-linecap:round}
+.bogen{stroke:var(--leise);stroke-width:1;stroke-dasharray:4 4;fill:none}
+.zlabel{font-family:var(--f-kopf);font-weight:600;font-size:15px;letter-spacing:.14em;fill:var(--leise)}
+.glabel{font-family:var(--f-text);font-size:10.5px;fill:var(--leise)}
+.zlabel.klein{font-size:12px}
+.rlabel{font-family:var(--f-kopf);font-weight:500;font-size:11px;letter-spacing:.14em;fill:var(--leise)}
+.z-raum{fill:var(--flaeche2)}
+.blatt-t.zwilling{opacity:.45}
+.geh{fill:var(--flaeche);stroke:var(--wand);stroke-width:1.2}
+.lampe{fill:var(--lampe-aus)}
+.lampe.rot.an{fill:var(--rot)}.lampe.gruen.an{fill:var(--gruen)}.lampe.amber.an{fill:var(--amber)}
+.geraet{cursor:pointer}
+.geraet.hervor .geh{stroke:var(--akzent);stroke-width:2.5}
+.badge rect{fill:var(--gruen)}.badge.zu rect{fill:var(--rot)}.badge.offen rect{fill:var(--amber)}
+.badge text{font-family:var(--f-text);font-size:10.5px;fill:var(--auf-signal);text-anchor:middle}
+.puls{fill:none;stroke:var(--akzent);stroke-width:1.3;opacity:0}
+.melder.aktiv .puls{opacity:.75}
+.schall{fill:none;stroke:var(--amber);stroke-width:1.5;opacity:0}
+.summt .schall{opacity:1}
+.zug{fill:var(--rot)}.zugseil{stroke:var(--rot);stroke-width:1.5}
+.pfigur{cursor:pointer}
+.pfigur .k{fill:var(--akzent)}.pfigur.b .k{fill:var(--person2)}
+.pfigur .s{stroke:var(--auf-akzent);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pfigur .f{fill:var(--auf-akzent)}
+.pfigur .ring{fill:none;stroke:var(--tinte);stroke-width:1.6;stroke-dasharray:3 3;opacity:0}
+.pfigur.gewaehlt .ring{opacity:1}
+.pfigur text{font-family:var(--f-text);font-size:10.5px;fill:var(--tinte);text-anchor:middle}
+.ledok{fill:var(--gruen)}.lednio{fill:var(--rot)}
+.ton{font-family:var(--f-text);font-size:11px;fill:var(--amber)}
+.dunkel-hinweis{font-family:var(--f-kopf);font-size:14px;letter-spacing:.08em;fill:var(--rot)}
+@media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+<div class="rahmen">
+  <header class="kopf">
+    <div class="kopf-text">
+      <p class="ober">Freibad Herborn · Barrierefreie Umkleide</p>
+      <h1>Türsteuerung zum Durchspielen</h1>
+      <p class="leise">Das Modell rechnet wahlweise mit der Steuerlogik aus dem Vorschlag vom 30.11.2026, unverändert und mit allen Zeiten, oder mit einer Variante mit Korrekturen. Fahren Sie den Gast durch die Kabine und beobachten Sie Türen, Ampeln und die Meldungen bei der Badeaufsicht. Bedienbar ist Kabine 1; Kabine 2 ist baugleich und bekommt dieselbe Ausstattung.</p>
+    </div>
+    <div class="zeit">
+      <div class="zeit-zeile"><span class="leise">Simulationszeit</span><span class="uhr" id="uhr">00:00</span></div>
+      <div class="gruppe" role="group" aria-label="Geschwindigkeit">
+        <button class="kn-seg" data-tempo="0" aria-pressed="false">Pause</button><button class="kn-seg" data-tempo="1" aria-pressed="true">1×</button><button class="kn-seg" data-tempo="5" aria-pressed="false">5×</button><button class="kn-seg" data-tempo="20" aria-pressed="false">20×</button><button class="kn-seg" data-tempo="60" aria-pressed="false">60×</button>
+      </div>
+      <button class="kn" id="neu">Alles zurücksetzen</button>
+    </div>
+  </header>
+
+  <section class="variante" aria-labelledby="h-var">
+    <div class="var-kopf">
+      <h2 id="h-var">Steuerlogik</h2>
+      <div class="gruppe" role="group" aria-label="Variante der Steuerlogik">
+        <button class="kn-seg" data-var="0" aria-pressed="true">Vorschlag 30.11.</button><button class="kn-seg" data-var="1" aria-pressed="false">Mit Korrekturen</button>
+      </div>
+      <span class="leise" id="varHinweis">Logik unverändert aus dem Pseudocode. Umschalten setzt das Modell zurück und startet das laufende Szenario neu.</span>
+    </div>
+    <details>
+      <summary>Was die Variante mit Korrekturen anders macht</summary>
+      <ul>
+        <li>Der Taster gibt die Flurtür in jedem Zustand frei, unabhängig vom Türkontakt der Beckentür.</li>
+        <li>Ein Überwachungsrelais macht beide Schnapper stromlos, wenn die Steuerung stehen bleibt. Das Notrufset meldet unabhängig von der Steuerung.</li>
+        <li>Leerprüfung auch beim Eintritt vom Becken: Bleibt der Melder nach dem Schließen der Tür 10 s ruhig, wird die Kabine wieder frei.</li>
+        <li>Die Leerprüfung nach dem Austritt wartet, bis das Signal des Melders abgefallen ist, statt es pauschal 5 s zu ignorieren.</li>
+        <li>Ein Alarm bleibt gespeichert, bis er quittiert ist. Notentriegelung und Schlüsselschalter verdrängen ihn nicht.</li>
+        <li>Nach Alarm, Notentriegelung und Stellung 2 geht es erst zurück auf „frei“, wenn die Beckentür geschlossen ist.</li>
+        <li>„Flurtür zu lange offen“ wird in jedem Zustand gemeldet.</li>
+        <li>Der Chip am Innenleser verriegelt die Flurtür gleich mit. Ein abgelehnter Chip wird am Außenleser angezeigt.</li>
+        <li>„Netzwiederkehr“ lässt sich am Leitstand quittieren, „Service“ erlischt beim Verlassen des Service.</li>
+      </ul>
+      <p class="leise">Die Korrekturen sind ein Vorschlag aus der Prüfung und nicht abgestimmt. Per Programm nicht lösbar bleiben: eine regungslos wartende Person, fehlende Türschließer, der Voralarm bei ruhigem Sitzen und die Frage, ob ein Alarm aus der Ferne quittiert werden darf.</p>
+    </details>
+  </section>
+
+  <div class="haupt-raster">
+    <div class="spalte">
+      <div class="blatt">
+        <div class="plan-rollen">
+        <svg id="plan" viewBox="0 0 820 580" role="img" aria-label="Grundriss nach Planausschnitt: oben der Vorraum, darunter zwei Kabinen, links der Schwimmmeisterraum, unten der überdachte Beckenbereich">
+          <defs>
+            <pattern id="fliese" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" class="fuge"/></pattern>
+            <pattern id="schraff" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="8" class="schraff"/></pattern>
+          </defs>
+          <rect class="z-masse" x="0" y="0" width="820" height="440"/><rect x="0" y="0" width="820" height="440" fill="url(#schraff)"/>
+          <rect class="z-flur zone" data-zone="flur" x="190" y="40" width="510" height="140"/>
+          <rect class="z-becken zone" data-zone="becken" x="0" y="440" width="820" height="140"/>
+          <rect x="0" y="440" width="820" height="140" fill="url(#fliese)" pointer-events="none"/>
+          <rect class="z-raum" x="14" y="180" width="176" height="260"/>
+          <rect class="z-raum" x="470" y="180" width="230" height="260"/>
+          <rect class="z-kabine zone" data-zone="kabine" x="190" y="180" width="280" height="260"/>
+
+          <text class="rlabel" x="445" y="25" text-anchor="middle">WC D · WC H</text>
+          <text class="rlabel" x="100" y="112" text-anchor="middle">1. HILFE</text>
+          <text class="rlabel" x="760" y="250" text-anchor="middle">GASTRO</text>
+          <text class="zlabel" x="200" y="64">VORRAUM (FLUR)</text>
+          <text class="zlabel" x="330" y="262" text-anchor="middle">KABINE 1</text>
+          <text class="zlabel klein nur-breit" x="585" y="296" text-anchor="middle">KABINE 2</text>
+          <text class="glabel nur-breit" x="585" y="314" text-anchor="middle">baugleich, eigene Steuerung</text>
+          <text class="glabel nur-breit" x="585" y="328" text-anchor="middle">im Modell nicht bedienbar</text>
+          <text class="zlabel klein" x="102" y="232" text-anchor="middle">SCHWIMMMEISTER</text>
+          <text class="zlabel klein" x="200" y="568">BECKENBEREICH</text><text class="rlabel nur-breit" x="700" y="568" text-anchor="middle">ÜBERDACHUNG</text>
+
+          <g id="gLeit" transform="translate(102,296)"><rect class="geh" x="-38" y="-22" width="76" height="44" rx="4"/><circle class="lampe rot" id="leitLampe" cx="-20" cy="0" r="7"/><text class="glabel" x="-6" y="-3">Leit-</text><text class="glabel" x="-6" y="10">stand</text></g>
+          <text class="glabel" id="leitText" x="102" y="338" text-anchor="middle">ruhig</text>
+
+          <path class="bogen" d="M370 180 A80 80 0 0 0 290 100"/>
+          <path class="bogen" d="M370 440 A80 80 0 0 1 290 520"/>
+          <path class="wand" d="M190 40H700M190 40V180M700 40V440M14 180H290M370 180H570M650 180H700M14 440H290M370 440H570M650 440H700M14 180V440M190 180V440M470 180V440"/>
+          <line class="blatt-t zwilling" x1="570" y1="180" x2="650" y2="180"/>
+          <line class="blatt-t zwilling" x1="570" y1="440" x2="650" y2="440"/>
+          <line id="blattFlur" class="blatt-t" x1="290" y1="180" x2="370" y2="180"/>
+          <line id="blattBecken" class="blatt-t" x1="290" y1="440" x2="370" y2="440"/>
+          <g id="badgeFlur" class="badge" transform="translate(422,180)"><rect x="-32" y="-9" width="64" height="18" rx="9"/><text y="3.8">frei</text></g>
+          <g id="badgeBecken" class="badge" transform="translate(422,440)"><rect x="-32" y="-9" width="64" height="18" rx="9"/><text y="3.8">verriegelt</text></g>
+
+          <!-- Vorraumseite -->
+          <g class="geraet" data-g="ampel" id="ampelFlur" transform="translate(262,150)"><rect class="geh" x="-8" y="-16" width="16" height="32" rx="3"/><circle class="lampe rot" cy="-7" r="4.6"/><circle class="lampe gruen" cy="7" r="4.6"/></g>
+          <text class="glabel" x="262" y="126" text-anchor="middle">Ampel Vorraum</text>
+          <g class="geraet" data-g="schluessel" id="gSchluessel" transform="translate(392,148)"><circle class="geh" r="11"/><line id="schluesselZeiger" x1="0" y1="0" x2="0" y2="-8" stroke="var(--wand)" stroke-width="2.5" stroke-linecap="round"/></g>
+          <text class="glabel" x="409" y="146">Schlüsselschalter</text><text class="glabel" id="schluesselText" x="409" y="159">Stellung 0</text>
+          <!-- in der Kabine -->
+          <g class="geraet" data-g="ampel" id="ampelInnen" transform="translate(250,206)"><rect class="geh" x="-8" y="-16" width="16" height="32" rx="3"/><circle class="lampe rot" cy="-7" r="4.6"/><circle class="lampe gruen" cy="7" r="4.6"/></g>
+          <text class="glabel" x="250" y="237" text-anchor="middle">Anzeige innen</text>
+          <g class="geraet" data-g="taster" id="gTaster" transform="translate(392,208)"><rect class="geh" x="-8" y="-8" width="16" height="16" rx="2"/><circle r="3.4" fill="var(--wand)"/></g>
+          <text class="glabel" x="406" y="212">Taster</text><text class="ton" id="tonText" x="406" y="226" visibility="hidden">♪ Ton</text>
+          <g class="geraet" data-g="melde" id="gMelde" transform="translate(238,300)"><circle class="geh" r="9"/><circle class="lampe amber" id="meldeLampe" r="5.4"/><path class="schall" d="M13 -6 A9 9 0 0 1 13 6"/><path class="schall" d="M18 -10 A14 14 0 0 1 18 10"/></g>
+          <text class="glabel" x="238" y="326" text-anchor="middle">Meldeleuchte</text><text class="glabel" x="238" y="338" text-anchor="middle">+ Summer</text>
+          <g class="geraet melder" data-g="melder" id="gMelder" transform="translate(442,300)"><circle class="geh" r="8"/><circle r="2.5" fill="var(--wand)"/><circle class="puls" r="13"/><circle class="puls" r="19"/></g>
+          <text class="glabel" x="462" y="258" text-anchor="end">Präsenz-</text><text class="glabel" x="462" y="270" text-anchor="end">melder</text>
+          <g class="geraet" data-g="zugschnur" id="gZug" transform="translate(226,388)"><line class="zugseil" x1="0" y1="0" x2="0" y2="18"/><path class="zug" d="M-7 18H7L0 30Z"/><circle class="geh" r="4"/></g>
+          <text class="glabel" x="242" y="406">Notruf-</text><text class="glabel" x="242" y="418">Zugschnur</text>
+          <g class="geraet" data-g="leserInnen" id="gLeserInnen" transform="translate(392,414)"><rect class="geh" x="-7" y="-11" width="14" height="22" rx="2"/><circle id="ledInnen" class="lampe" cy="-5" r="2.6"/></g>
+          <text class="glabel" x="406" y="418">Leser innen</text>
+          <!-- Beckenseite -->
+          <g class="geraet" data-g="leserAussen" id="gLeserAussen" transform="translate(392,470)"><rect class="geh" x="-7" y="-11" width="14" height="22" rx="2"/><circle id="ledAussen" class="lampe" cy="-5" r="2.6"/></g>
+          <text class="glabel" x="406" y="474">Leser außen</text><text class="ton" id="ablehnText" x="406" y="488" visibility="hidden">✕ abgelehnt</text>
+          <g class="geraet" data-g="ampel" id="ampelBecken" transform="translate(262,472)"><rect class="geh" x="-8" y="-16" width="16" height="32" rx="3"/><circle class="lampe rot" cy="-7" r="4.6"/><circle class="lampe gruen" cy="7" r="4.6"/></g>
+          <text class="glabel" x="262" y="504" text-anchor="middle">Ampel Becken</text>
+          <g id="stromText" visibility="hidden"><text class="dunkel-hinweis" x="330" y="286" text-anchor="middle">STROMAUSFALL · TÜREN FREI</text></g>
+
+          <g class="pfigur b" id="figB" visibility="hidden"><circle class="ring" r="25"/><circle class="k" r="20"/>
+            <circle class="f" cy="-10" r="3.2"/><path class="s" d="M0 -6V3M0 3L-4.5 12M0 3L4.5 12M-6 -2H6"/><text y="35">Zweite Person</text><text class="st" y="47"></text></g>
+          <g class="pfigur" id="figA"><circle class="ring" r="25"/><circle class="k" r="20"/>
+            <circle class="f" cx="-3" cy="-11" r="3.2"/><path class="s" d="M-3 -7V1H5L8 9M-3 -3L3 -1"/><circle class="s" cx="-2" cy="5" r="7"/><text y="35">Gast</text><text class="st" y="47"></text></g>
+        </svg>
+        </div>
+        
+        <div class="ansage" id="ansage" aria-live="polite"><span class="marke" id="ansageMarke">Freies Spiel</span><span id="ansageText">Wählen Sie eine Person und steuern Sie sie mit den Schaltflächen. Türen, Taster, Leser und Zugschnur lassen sich auch direkt im Grundriss antippen.</span></div>
+      </div>
+
+      
+      <div class="plankopf"><span>Vereinfacht nach Planausschnitt, ohne Maßstab</span><span>Beide Türen schlagen nach außen auf (DIN 18040-1)</span><span>Bedienhöhe 85 cm über OKFF</span></div>
+
+      <section class="abschnitt" id="szenarien" aria-labelledby="h-sz">
+        <h2 id="h-sz">Szenarien zum Vorspielen</h2>
+        <p class="leise">Jedes Szenario setzt das Modell zurück und läuft von selbst ab. Sie können jederzeit pausieren oder selbst eingreifen.</p>
+        <div class="szliste" id="szliste"></div>
+      </section>
+    </div>
+
+    <div class="spalte">
+      <section class="feld" id="bedienung" aria-labelledby="h-bed">
+        <h2 id="h-bed">Was die Person tut</h2>
+        <div class="dock">
+        <p class="dock-ansage" id="ansageDock" aria-live="polite" hidden></p>
+        <div class="personen" role="group" aria-label="Person auswählen">
+          <button class="pwahl" data-p="A" aria-pressed="true"><span class="punkt"></span><span>Gast im Rollstuhl</span></button>
+          <button class="pwahl" data-p="B" aria-pressed="false"><span class="punkt"></span><span>Zweite Person</span></button>
+        </div>
+        <div class="aktionen" id="aktionen"></div>
+        <p class="rueck" id="rueck" aria-live="polite"></p>
+        </div>
+        <div class="bed-rest">
+        <hr class="trenn">
+        <div class="haken">
+          <label class="h"><input type="checkbox" id="cbChipA" checked> Chip des Gasts ist gültig</label>
+          <label class="h"><input type="checkbox" id="cbB"> Zweite Person ist dabei</label>
+          <label class="h"><input type="checkbox" id="cbChipB"> Zweite Person hat einen gültigen Chip</label>
+        </div>
+      </div>
+      </section>
+
+      <section class="feld" aria-labelledby="h-sps">
+        <h2 id="h-sps">Steuerung <span class="pille" id="varPille" style="font-family:var(--f-text);font-weight:400;vertical-align:2px">Vorschlag</span></h2>
+        <div>
+          <div class="zustand" id="zustand">FREI</div>
+          <p class="leise" id="zustandText"></p>
+        </div>
+        <dl class="kv">
+          <dt>Flurtür</dt><dd id="stFlur"></dd>
+          <dt>Beckentür</dt><dd id="stBecken"></dd>
+          <dt>Präsenzmelder</dt><dd id="stMelder"></dd>
+        </dl>
+        <div class="uhren" id="uhren"></div>
+        <hr class="trenn">
+        <h3>Anzeigen</h3>
+        <div class="lz"><span class="n">Ampel Flur</span><span class="zwei"><i id="lFlurR"></i><i id="lFlurG"></i></span><span id="tFlur"></span></div>
+        <div class="lz"><span class="n">Ampel Becken</span><span class="zwei"><i id="lBeckenR"></i><i id="lBeckenG"></i></span><span id="tBecken"></span></div>
+        <div class="lz"><span class="n">Anzeige innen</span><span class="zwei"><i id="lInnenR"></i><i id="lInnenG"></i></span><span id="tInnen"></span></div>
+        <div class="lz"><span class="n">Meldeleuchte</span><i id="lMelde"></i><span id="tMelde"></span></div>
+      </section>
+
+      <section class="feld" aria-labelledby="h-glt">
+        <h2 id="h-glt">Badeaufsicht am Leitstand (GLT)</h2>
+        <div class="gruppe" style="gap:8px">
+          <button class="kn" id="gltReset">Alarm zurücksetzen</button>
+          <button class="kn" id="gltNot" aria-pressed="false">Notentriegelung auslösen</button>
+        </div>
+        <label class="h"><input type="checkbox" id="cbNeben"> Nebensaison: Bad geschlossen, Beckentür gesperrt</label>
+        <h3>Meldungen der Steuerung</h3>
+        <ul class="meld" id="meld"></ul>
+      </section>
+
+      <section class="feld" aria-labelledby="h-pers">
+        <h2 id="h-pers">Personal und Technik</h2>
+        <div>
+          <p class="leise" style="margin-bottom:6px">Schlüsselschalter außen über der Flurtür</p>
+          <div class="gruppe" role="group" aria-label="Schlüsselschalter">
+            <button class="kn-seg" data-ss="0" aria-pressed="true">0 Normal</button><button class="kn-seg" data-ss="1" aria-pressed="false">1 Service</button><button class="kn-seg" data-ss="2" aria-pressed="false">2 Notentriegelung</button>
+          </div>
+        </div>
+        <hr class="trenn">
+        <h3>Annahmen und Störungen</h3>
+        <label class="h"><input type="checkbox" id="cbSchlF" checked> Flurtür schließt von selbst (Türschließer)</label>
+        <label class="h"><input type="checkbox" id="cbSchlB" checked> Beckentür schließt von selbst (Türschließer)</label>
+        <label class="h" for="selNach" style="align-items:center">Präsenzmelder hält sein Signal
+          <select id="selNach"><option value="2">2 s</option><option value="15">15 s</option><option value="60">60 s</option></select></label>
+        <label class="h"><input type="checkbox" id="cbKontakt"> Türkontakt der Beckentür defekt (meldet „offen“)</label>
+        <label class="h"><input type="checkbox" id="cbAbus"> Störung der ABUS-Leser</label>
+        <label class="h"><input type="checkbox" id="cbHaengt"> Steuerung hängt, Ausgänge bleiben stehen</label>
+        <label class="h"><input type="checkbox" id="cbStrom"> Stromausfall</label>
+      </section>
+    </div>
+  </div>
+
+  <div class="unten">
+    <section class="abschnitt" aria-labelledby="h-auff">
+      <h2 id="h-auff">Auffälligkeiten in diesem Durchlauf</h2>
+      <p class="leise" id="auffLeer">Noch keine. Das Modell trägt hier ein, wenn etwas passiert, das im Betrieb auffallen würde: ein wirkungsloser Taster, ein Alarm in leerer Kabine, eine Person ohne Chip im Bad.</p>
+      <ul class="auff" id="auff"></ul>
+    </section>
+    <section class="abschnitt" aria-labelledby="h-log">
+      <h2 id="h-log">Protokoll</h2>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+
+  <section class="abschnitt" aria-labelledby="h-bau">
+    <h2 id="h-bau">Was dafür eingebaut werden muss</h2>
+    <div class="tab-rollen">
+    <table>
+      <thead><tr><th>Bauteil</th><th>Je Kabine</th><th>Wofür</th><th>Zuständig laut Mailstand 30.11.2026</th></tr></thead>
+      <tbody>
+        <tr><td>Elektromagnetischer Schnapper, stromlos offen</td><td class="num">2</td><td>Hält Flur- und Beckentür zu, gibt bei Stromausfall frei</td><td>offen</td></tr>
+        <tr><td>Türkontakt offen / geschlossen</td><td class="num">2</td><td>Die Steuerung muss wissen, ob die Tür wirklich zu ist</td><td>offen</td></tr>
+        <tr><td>Türschließer oder Türantrieb</td><td class="num">2</td><td>Ohne selbst schließende Türen bleibt der Ablauf hängen (Szenario „Flurtür bleibt offen stehen“)</td><td>bisher nicht gefordert</td></tr>
+        <tr data-g="leserInnen"><td>RFID-Leser mit potentialfreiem IO-Kontakt</td><td class="num">2</td><td>Innen und außen an der Beckentür, geben die Beckentür frei</td><td>ABUS, Chipausgabe über Axxteq</td></tr>
+        <tr><td>Elektrischer Schließzylinder Beckentür</td><td class="num">1</td><td>Verschluss über Nacht</td><td>ABUS</td></tr>
+        <tr data-g="taster"><td>Taster innen verriegeln / entriegeln</td><td class="num">1</td><td>Flurtür verriegeln und als Fluchtweg wieder freigeben</td><td>offen</td></tr>
+        <tr data-g="melder"><td>Präsenz- und Aufmerksamkeitsmelder, ganze Kabine</td><td class="num">1</td><td>Leerprüfung, Voralarm, Alarm. Braucht eine kurze Nachlaufzeit</td><td>Fa. Conze</td></tr>
+        <tr data-g="zugschnur"><td>Notruf-Zugschnur mit Notrufset</td><td class="num">1</td><td>Alarm an die Badeaufsicht</td><td>Fa. Conze</td></tr>
+        <tr data-g="melde"><td>Meldeleuchte und Summer innen</td><td class="num">1</td><td>Voralarm blinkend, Alarm Dauerlicht</td><td>Fa. Conze, zu bestätigen</td></tr>
+        <tr data-g="ampel"><td>Ampel rot / grün</td><td class="num">3</td><td>Flur, Becken und innen: frei, belegt, Service, Störung</td><td>Fa. Conze oder ABUS, offen</td></tr>
+        <tr data-g="schluessel"><td>Schlüsselschalter 0 / 1 / 2</td><td class="num">1</td><td>Service und fest verdrahtete Notentriegelung</td><td>offen</td></tr>
+        <tr><td>Überwachungsrelais für die Steuerung</td><td class="num">1</td><td>Macht beide Schnapper stromlos, wenn die Steuerung stehen bleibt</td><td>nur Variante mit Korrekturen</td></tr>
+        <tr><td>Anzeige „abgelehnt“ am Außenleser</td><td class="num">1</td><td>Zeigt dem Gast, dass die Kabine gerade nicht betreten werden kann</td><td>nur Variante mit Korrekturen</td></tr>
+        <tr><td>Kleinsteuerung (SPS) mit Anbindung an die GLT</td><td class="num">1</td><td>Ablauf, Meldungen, Notentriegelung, Alarm-Reset, Nebensaison</td><td>Fa. Conze und Fa. Sauter-Cumulus</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="leise">Der Plan zeigt zwei baugleiche Kabinen, alle Mengen fallen also zweimal an. Ob eine Steuerung beide Kabinen bedient oder jede ihre eigene bekommt, ist noch festzulegen. „offen“ heißt: noch keinem Gewerk zugeordnet. Zeilen mit einem Gerät im Grundriss heben es beim Überfahren hervor.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ============ Kern: Steuerlogik 1:1 aus dem Pseudocode, dazu die Kabine als kleine Welt ============ */
+const P={T_FREIGABE_BECKEN:10,T_LEER:30,T_NACHLAUF_PM:5,T_TUER_OFFEN_MAX:60,T_VORALARM:180,T_ALARM_NACH_VOR:60,T_SERVICE_MAX:3600};
+const Z={FREI:'FREI',BELEGT:'BELEGT',AUSTRITT:'AUSTRITT BECKEN',PRUEFE:'PRÜFE LEER',EINTRITT:'EINTRITT BECKEN',VERLASSEN:'VERLASSEN FLUR',ALARM:'ALARM',NOTENT:'NOTENTRIEGELT',SERVICE:'SERVICE',OVERRIDE:'OVERRIDE',PRUEFE_EIN:'PRÜFE EINTRITT',RUECK:'WARTET AUF BECKENTÜR'};
+const M={BELEGT:0x1,VORALARM:0x2,ALARM_AUFM:0x4,NOTRUF:0x8,FLUR_LANG:0x10,BECKEN_LANG:0x20,UNBEFUGT:0x40,STOER_LESER:0x80,NETZ:0x100,SERVICE:0x200,NOTENT:0x400,SERVICE_LANGE:0x800,OVERRIDE:0x1000};
+const MELDUNGEN=[[M.BELEGT,'Kabine belegt'],[M.VORALARM,'Voralarm: lange keine Bewegung'],[M.ALARM_AUFM,'Alarm Aufmerksamkeitsmelder',1],[M.NOTRUF,'Notruf-Zugschnur',1],[M.FLUR_LANG,'Flurtür zu lange offen'],[M.BECKEN_LANG,'Beckentür zu lange offen'],[M.UNBEFUGT,'Tür offen trotz Verriegelung'],[M.STOER_LESER,'Störung Leser'],[M.NOTENT,'Notentriegelung aktiv'],[M.OVERRIDE,'Schlüssel Stellung 2'],[M.SERVICE,'Service aktiv'],[M.SERVICE_LANGE,'Service länger als 60 min'],[M.NETZ,'Netzwiederkehr']];
+const ZTEXT={};
+ZTEXT[Z.FREI]='Flurtür frei, Beckentür verriegelt. Vom Flur kann jeder hinein.';
+ZTEXT[Z.BELEGT]='Beide Türen verriegelt. Der Aufmerksamkeitsmelder überwacht den Gast.';
+ZTEXT[Z.AUSTRITT]='Chip innen erkannt: Beckentür für 10 s frei, Flurtür bleibt verriegelt.';
+ZTEXT[Z.PRUEFE]='Gast ist zum Becken hinaus. Beide Türen zu, bis 30 s keine Bewegung war.';
+ZTEXT[Z.EINTRITT]='Chip außen erkannt: Flurtür verriegelt, Beckentür für 10 s frei.';
+ZTEXT[Z.VERLASSEN]='Flurtür frei. Die Ampel bleibt rot, bis die Kabine 30 s leer war.';
+ZTEXT[Z.ALARM]='Beide Türen frei. Wartet auf den Reset durch die Badeaufsicht.';
+ZTEXT[Z.NOTENT]='Notentriegelung vom Leitstand. Beide Türen frei.';
+ZTEXT[Z.SERVICE]='Schlüssel Stellung 1. Beide Türen frei, Leser und Melder ohne Funktion.';
+ZTEXT[Z.OVERRIDE]='Schlüssel Stellung 2. Die Schnapper sind fest verdrahtet stromlos.';
+ZTEXT[Z.PRUEFE_EIN]='Die Beckentür ist wieder zu. Die Steuerung wartet 10 s auf Bewegung, sonst gibt sie die Kabine frei.';
+ZTEXT[Z.RUECK]='Beide Türen frei. Zurück in den Normalbetrieb geht es erst, wenn die Beckentür geschlossen ist.';
+const ORT={flur:'Flur',kabine:'Kabine',becken:'Beckenbereich'};
+const TUER={flur:'Flurtür',becken:'Beckentür'};
+const DT=0.05;
+
+function neuesModell(hooks){
+  hooks=hooks||{};
+  let stumm=false,t0=0;
+  const W={t:0,korr:false,strom:true,spsHaengt:false,abusStoerung:false,kontaktBeckenDefekt:false,nachlaufPM:2,tBewegungPhys:-1e9,ss:0,
+    tuer:{flur:{offen:false,schliesser:true,freiSeit:null},becken:{offen:false,schliesser:true,freiSeit:null}},
+    glt:{notentriegelung:false,nebensaison:false},
+    fl:{taster:false,notruf:false,ioInnen:false,ioAussen:false,reset:false},
+    aus:{schnapper:{flur:false,becken:false},ampelFlur:'aus',ampelBecken:'aus',innen:'aus',melde:'aus',summer:false},
+    personen:[
+      {id:'A',name:'Der Gast',rolli:true,chip:true,da:true,ort:'flur',start:'flur',still:false,fahrt:null},
+      {id:'B',name:'Die zweite Person',rolli:false,chip:false,da:false,ort:'flur',start:'flur',still:false,fahrt:null}],
+    sz:null};
+  const S={zustand:Z.FREI,t_zustand:0,t_letzte_bewegung:0,t_flur_zu_seit:0,t_flur_auf_seit:0,t_becken_auf_seit:0,flur_verriegelt:false,becken_verriegelt:false,becken_war_offen:false,meldungen:0,alarm_merker:false,pm_war_aus:false};
+  const auff=[];let wAn={};
+
+  function log(art,text){ if(!stumm&&hooks.log) hooks.log(art,text,W.t-t0); }
+  function auffaellig(id,stufe,text){ if(stumm) return; let a=auff.find(x=>x.id===id);
+    if(a) a.n++; else { a={id:id,stufe:stufe,text:text,t:W.t-t0,n:1}; auff.push(a); }
+    log(stufe==='kritisch'?'warn':'hinweis','Auffällig: '+text); if(hooks.auff) hooks.auff(); }
+  function waechter(id,an,stufe,text){ if(an&&!wAn[id]) auffaellig(id,stufe,text); wAn[id]=!!an; }
+
+  /* ---- Eingänge der Steuerung ---- */
+  const tuerZu=d=>(d==='becken'&&W.kontaktBeckenDefekt)?false:!W.tuer[d].offen;
+  const bewegung=()=>(W.t-W.tBewegungPhys)<=W.nachlaufPM;
+  /* Schnapper wirklich bestromt? Reihe: SPS-Ausgang -> Schlüsselschalter St. 2 -> GLT-Notentriegelung */
+  /* Korrektur: ein Überwachungsrelais unterbricht die Kette zusätzlich, wenn die Steuerung steht */
+  const gesperrt=d=>W.strom&&W.aus.schnapper[d]&&W.ss!==2&&!W.glt.notentriegelung&&!(W.korr&&W.spsHaengt);
+
+  /* ---- Hilfsfunktionen wie im Pseudocode ---- */
+  function wechsel(neu,grund){ if(S.zustand!==neu) log('sps',S.zustand+' → '+neu+(grund?'  ('+grund+')':''));
+    S.zustand=neu;S.t_zustand=W.t;S.becken_war_offen=false;S.pm_war_aus=false; }
+  const seit=()=>W.t-S.t_zustand;
+  function verriegeln(d,zu){ W.aus.schnapper[d]=zu; if(d==='flur') S.flur_verriegelt=zu; else S.becken_verriegelt=zu; }
+  function melde(m,aktiv){ const war=(S.meldungen&m)!==0; if(aktiv) S.meldungen|=m; else S.meldungen&=~m;
+    if(war!==aktiv){ const n=MELDUNGEN.find(x=>x[0]===m)[1]; log('glt',(aktiv?'Meldung an die Badeaufsicht: ':'Meldung zurückgenommen: ')+n); } }
+  function kabine_leer(){ return tuerZu('flur')&&(W.t-S.t_flur_zu_seit>=P.T_LEER)&&(W.t-S.t_letzte_bewegung>=P.T_LEER); }
+  const becken_darf_auf=()=>tuerZu('flur')&&S.flur_verriegelt;
+  const flur_darf_auf=()=>tuerZu('becken')&&S.becken_verriegelt;
+  function hinweiston(){ log('sps','Hinweiston innen: Aktion abgelehnt'); if(hooks.ereignis) hooks.ereignis('ton'); }
+  /* ---- nur in der Variante mit Korrekturen ---- */
+  function ablehnung(){ log('sps','Ablehnung wird am Außenleser angezeigt'); if(hooks.ereignis) hooks.ereignis('ablehn'); }
+  function fluchtTaster(){ if(!(W.korr&&W.fl.taster)) return false; verriegeln('becken',true);verriegeln('flur',false); wechsel(Z.VERLASSEN,'Taster: Fluchtweg'); return true; }
+  function rueckkehr(grund){ if(W.korr&&S.alarm_merker) wechsel(Z.ALARM,grund+', der Alarm steht noch an');
+    else if(W.korr&&!tuerZu('becken')) wechsel(Z.RUECK,grund+', Beckentür noch offen'); else wechsel(Z.FREI,grund); }
+
+  function init(){ const j=W.t; S.t_letzte_bewegung=j;S.t_flur_zu_seit=j;S.t_flur_auf_seit=S.t_becken_auf_seit=j;S.meldungen=0;
+    verriegeln('becken',true);verriegeln('flur',false);W.aus.melde='aus';W.aus.summer=false;
+    S.alarm_merker=false; melde(M.NETZ,true); wechsel(Z.FREI,'Start nach Netzwiederkehr'); S.zustand=Z.FREI; }
+
+  function eingaenge_erfassen(){ const jetzt=W.t;
+    if(bewegung()){ if(W.korr||!(S.zustand===Z.PRUEFE&&seit()<P.T_NACHLAUF_PM)) S.t_letzte_bewegung=jetzt; }
+    if(!tuerZu('flur')) S.t_flur_zu_seit=jetzt; else S.t_flur_auf_seit=jetzt;
+    if(tuerZu('becken')) S.t_becken_auf_seit=jetzt; }
+
+  function ueberwachungen(){ const jetzt=W.t,ss=W.ss;
+    if(W.korr){ if(W.fl.notruf){ melde(M.NOTRUF,true); S.alarm_merker=true; }
+      if(W.fl.reset&&(S.meldungen&M.NETZ)) melde(M.NETZ,false);
+      if(S.zustand!==Z.SERVICE&&(S.meldungen&(M.SERVICE|M.SERVICE_LANGE))){ melde(M.SERVICE,false);melde(M.SERVICE_LANGE,false); }
+      if(S.zustand!==Z.BELEGT&&S.zustand!==Z.ALARM&&(S.meldungen&M.VORALARM)) melde(M.VORALARM,false); }
+    if(ss===2){ if(S.zustand!==Z.OVERRIDE) wechsel(Z.OVERRIDE,'Schlüsselschalter Stellung 2'); return; }
+    if(W.glt.notentriegelung){ if(S.zustand!==Z.NOTENT) wechsel(Z.NOTENT,'Notentriegelung vom Leitstand'); return; }
+    if(W.fl.notruf&&S.zustand!==Z.ALARM&&S.zustand!==Z.NOTENT){ melde(M.NOTRUF,true); S.alarm_merker=true; wechsel(Z.ALARM,'Notruf-Zugschnur'); return; }
+    if(ss===1&&S.zustand!==Z.SERVICE&&S.zustand!==Z.ALARM){ wechsel(Z.SERVICE,'Schlüsselschalter Stellung 1'); return; }
+    if(S.zustand===Z.BELEGT){ const ruhe=jetzt-S.t_letzte_bewegung; const vor=ruhe>=P.T_VORALARM;
+      if(vor!==((S.meldungen&M.VORALARM)!==0)) melde(M.VORALARM,vor);
+      if(ruhe>=P.T_VORALARM+P.T_ALARM_NACH_VOR){ melde(M.ALARM_AUFM,true); S.alarm_merker=true; wechsel(Z.ALARM,'4 min keine Bewegung'); return; }
+    } else if(S.zustand!==Z.ALARM){ if(S.meldungen&M.VORALARM) melde(M.VORALARM,false); }
+    const flur_lang=(jetzt-S.t_flur_auf_seit>=P.T_TUER_OFFEN_MAX)&&(W.korr||(S.zustand!==Z.FREI&&S.zustand!==Z.VERLASSEN));
+    const becken_lang=(jetzt-S.t_becken_auf_seit>=P.T_TUER_OFFEN_MAX);
+    if(S.zustand!==Z.NOTENT&&S.zustand!==Z.ALARM&&S.zustand!==Z.SERVICE&&S.zustand!==Z.OVERRIDE){
+      if(flur_lang!==((S.meldungen&M.FLUR_LANG)!==0)) melde(M.FLUR_LANG,flur_lang);
+      if(becken_lang!==((S.meldungen&M.BECKEN_LANG)!==0)) melde(M.BECKEN_LANG,becken_lang); }
+    if(W.abusStoerung!==((S.meldungen&M.STOER_LESER)!==0)) melde(M.STOER_LESER,W.abusStoerung);
+    const unbefugt=(S.flur_verriegelt&&!tuerZu('flur'))||(S.becken_verriegelt&&!tuerZu('becken'));
+    if(unbefugt!==((S.meldungen&M.UNBEFUGT)!==0)) melde(M.UNBEFUGT,unbefugt); }
+
+  function automat(){
+    switch(S.zustand){
+    case Z.FREI:
+      verriegeln('becken',true);verriegeln('flur',false);
+      if(W.fl.taster){ if(tuerZu('flur')){ verriegeln('flur',true); wechsel(Z.BELEGT,'Taster: verriegeln'); } else hinweiston(); break; }
+      if(W.korr&&W.fl.ioInnen&&!W.glt.nebensaison&&tuerZu('flur')){ verriegeln('flur',true); wechsel(Z.AUSTRITT,'Chip innen, Flurtür wird mitverriegelt'); break; }
+      if(W.fl.ioAussen){ if(W.glt.nebensaison) break;
+        if(kabine_leer()){ verriegeln('flur',true); wechsel(Z.EINTRITT,'Chip außen, Kabine leer'); } }
+      break;
+    case Z.BELEGT:
+      verriegeln('flur',true);verriegeln('becken',true);
+      if(W.fl.taster){ if(W.korr||flur_darf_auf()){ verriegeln('flur',false); wechsel(Z.VERLASSEN,'Taster: entriegeln'); } break; }
+      if(W.fl.ioInnen){ if(W.glt.nebensaison){ hinweiston(); break; } if(becken_darf_auf()) wechsel(Z.AUSTRITT,'Chip innen'); }
+      break;
+    case Z.AUSTRITT:
+      if(fluchtTaster()) break;
+      verriegeln('becken',false);
+      if(!tuerZu('becken')) S.becken_war_offen=true;
+      if(S.becken_war_offen&&tuerZu('becken')){ verriegeln('becken',true); wechsel(Z.PRUEFE,'Beckentür wieder zu'); }
+      else if(!S.becken_war_offen&&seit()>=P.T_FREIGABE_BECKEN){ verriegeln('becken',true); wechsel(Z.BELEGT,'Beckentür nicht geöffnet'); }
+      break;
+    case Z.PRUEFE:
+      verriegeln('becken',true);verriegeln('flur',true);
+      if(W.korr){ if(fluchtTaster()) break; const b=bewegung(); if(!b) S.pm_war_aus=true;
+        if(b&&S.pm_war_aus) wechsel(Z.BELEGT,'neue Bewegung nach dem Schließen');
+        else if(b&&seit()>=90) wechsel(Z.BELEGT,'Melder dauerhaft aktiv');
+        else if(S.pm_war_aus&&W.t-S.t_letzte_bewegung>=P.T_LEER){ verriegeln('flur',false); wechsel(Z.FREI,'30 s keine Bewegung'); }
+        break; }
+      if(W.t-S.t_letzte_bewegung<seit()&&seit()>=P.T_NACHLAUF_PM) wechsel(Z.BELEGT,'Bewegung nach dem Schließen');
+      else if(seit()>=P.T_LEER){ verriegeln('flur',false); wechsel(Z.FREI,'30 s keine Bewegung'); }
+      break;
+    case Z.VERLASSEN:
+      verriegeln('becken',true);verriegeln('flur',false);
+      if(W.fl.taster){ if(tuerZu('flur')){ verriegeln('flur',true); wechsel(Z.BELEGT,'Taster: doch bleiben'); } else hinweiston(); }
+      else if(kabine_leer()) wechsel(Z.FREI,'Kabine 30 s leer');
+      break;
+    case Z.EINTRITT:
+      verriegeln('flur',true);
+      if(becken_darf_auf()) verriegeln('becken',false);
+      if(!tuerZu('becken')) S.becken_war_offen=true;
+      if(S.becken_war_offen&&tuerZu('becken')){ verriegeln('becken',true); if(W.korr&&S.t_letzte_bewegung<S.t_zustand) wechsel(Z.PRUEFE_EIN,'Tür zu, noch keine Bewegung'); else wechsel(Z.BELEGT,'Beckentür wieder zu'); }
+      else if(!S.becken_war_offen&&seit()>=P.T_FREIGABE_BECKEN){ verriegeln('becken',true);verriegeln('flur',false); wechsel(Z.FREI,'Beckentür nicht geöffnet'); }
+      break;
+    case Z.PRUEFE_EIN:
+      verriegeln('flur',true);verriegeln('becken',true);
+      if(fluchtTaster()) break;
+      if(bewegung()) wechsel(Z.BELEGT,'Bewegung in der Kabine');
+      else if(seit()>=10){ verriegeln('flur',false); wechsel(Z.FREI,'niemand eingetreten'); }
+      break;
+    case Z.RUECK:
+      verriegeln('flur',false);verriegeln('becken',false);
+      if(tuerZu('becken')) wechsel(Z.FREI,'Beckentür ist zu');
+      break;
+    case Z.SERVICE:
+      verriegeln('flur',false);verriegeln('becken',false);
+      if(!(S.meldungen&M.SERVICE)) melde(M.SERVICE,true);
+      if(seit()>=P.T_SERVICE_MAX&&!(S.meldungen&M.SERVICE_LANGE)) melde(M.SERVICE_LANGE,true);
+      if(W.ss===0){ if(tuerZu('becken')){ melde(M.SERVICE,false);melde(M.SERVICE_LANGE,false); wechsel(Z.FREI,'Schlüssel zurück auf 0'); } }
+      break;
+    case Z.OVERRIDE:
+      verriegeln('flur',false);verriegeln('becken',false);
+      if(!(S.meldungen&M.OVERRIDE)) melde(M.OVERRIDE,true);
+      if(W.ss!==2){ melde(M.OVERRIDE,false); rueckkehr('Schlüssel nicht mehr auf 2'); }
+      break;
+    case Z.ALARM:
+      verriegeln('flur',false);verriegeln('becken',false);
+      if(W.fl.reset){ melde(M.ALARM_AUFM,false);melde(M.NOTRUF,false);melde(M.VORALARM,false); S.alarm_merker=false; rueckkehr('Reset Badeaufsicht'); }
+      break;
+    case Z.NOTENT:
+      verriegeln('flur',false);verriegeln('becken',false);
+      melde(M.NOTENT,true);
+      if(!W.glt.notentriegelung){ melde(M.NOTENT,false); rueckkehr('Notentriegelung zurückgenommen'); }
+      break;
+    } }
+
+  function anzeigen(){ let aussen; const stoerung=(S.meldungen&(M.STOER_LESER|M.UNBEFUGT))!==0;
+    if(S.zustand===Z.ALARM||S.zustand===Z.NOTENT||S.zustand===Z.OVERRIDE||stoerung) aussen='rot_blink';
+    else if(S.zustand===Z.SERVICE) aussen='rot_gruen';
+    else if(S.zustand===Z.FREI&&kabine_leer()) aussen='gruen';
+    else aussen='rot';
+    W.aus.ampelFlur=aussen;
+    W.aus.ampelBecken=(W.glt.nebensaison&&aussen!=='rot_blink')?'rot':aussen;
+    if(S.zustand===Z.ALARM||S.zustand===Z.NOTENT||S.zustand===Z.OVERRIDE) W.aus.innen='rot_blink';
+    else if(S.zustand===Z.SERVICE) W.aus.innen='rot_gruen';
+    else W.aus.innen=S.flur_verriegelt?'rot':'gruen';
+    if(S.zustand===Z.ALARM){ W.aus.melde='dauer';W.aus.summer=false; }
+    else if(S.meldungen&M.VORALARM){ W.aus.melde='blink';W.aus.summer=true; }
+    else { W.aus.melde='aus';W.aus.summer=false; }
+    const belegt=(aussen!=='gruen')&&S.zustand!==Z.SERVICE;
+    if(belegt!==((S.meldungen&M.BELEGT)!==0)) melde(M.BELEGT,belegt); }
+
+  function zyklus(){ eingaenge_erfassen(); ueberwachungen(); automat(); if(W.korr&&W.fl.ioAussen&&S.zustand!==Z.EINTRITT) ablehnung(); anzeigen(); }
+
+  /* ---- Welt: Personen und Türen ---- */
+  function fahre(p,nach){ if(!p.da||p.fahrt||p.ort===nach) return false;
+    if((p.ort==='flur'&&nach==='becken')||(p.ort==='becken'&&nach==='flur')) return false;
+    const d=(p.ort==='flur'||nach==='flur')?'flur':'becken',T=W.tuer[d];
+    if(!T.offen&&gesperrt(d)){ log('fehl',p.name+' kommt nicht durch: Die '+TUER[d]+' ist verriegelt.'); return false; }
+    p.still=false; p.fahrt={von:p.ort,nach:nach,tuer:d,t0:W.t,dauer:5,nur:false}; T.offen=true;T.freiSeit=null;
+    log('aktion',p.name+(p.rolli?' fährt':' geht')+' durch die '+TUER[d]+': '+ORT[p.ort]+' → '+ORT[nach]+'.'); return true; }
+  function nurOeffnen(p,d){ if(!p.da||p.fahrt) return false;
+    if(!((d==='flur'&&p.ort!=='becken')||(d==='becken'&&p.ort!=='flur'))) return false;
+    const T=W.tuer[d]; if(!T.offen&&gesperrt(d)){ log('fehl',p.name+' rüttelt an der '+TUER[d]+': verriegelt.'); return false; }
+    p.fahrt={nur:true,tuer:d,t0:W.t,dauer:3}; T.offen=true;T.freiSeit=null;
+    log('aktion',p.name+' öffnet die '+TUER[d]+', bleibt aber '+(p.ort==='kabine'?'in der Kabine':'draußen')+'.'); return true; }
+  function tuerSchliessen(p,d){ const T=W.tuer[d]; if(!T.offen) return false;
+    if(W.personen.some(q=>q.da&&q.fahrt&&q.fahrt.tuer===d)) return false;
+    T.offen=false;T.freiSeit=null; log('aktion',p.name+' schließt die '+TUER[d]+'.'); return true; }
+  function taster(p){ if(!p.da||p.ort!=='kabine'){ log('fehl','Der Taster sitzt in der Kabine.'); return false; }
+    W.fl.taster=true; log('aktion',p.name+' drückt den Taster.'); return true; }
+  function chip(p,leser){ const ortOk=(leser==='innen'&&p.ort==='kabine')||(leser==='aussen'&&p.ort==='becken');
+    if(!p.da||!ortOk){ log('fehl',leser==='innen'?'Der Innenleser sitzt in der Kabine.':'Der Außenleser sitzt auf der Beckenseite.'); return false; }
+    const ok=p.chip&&!W.abusStoerung&&W.strom;
+    if(hooks.ereignis) hooks.ereignis('leser',{leser:leser,ok:ok});
+    if(ok){ if(leser==='innen') W.fl.ioInnen=true; else W.fl.ioAussen=true;
+      log('aktion',p.name+' hält den Chip an den '+(leser==='innen'?'Innenleser':'Außenleser')+'. ABUS meldet „gültig“.'); }
+    else log('aktion',p.name+' hält den Chip an den '+(leser==='innen'?'Innenleser':'Außenleser')+'. ABUS lehnt ab, die Steuerung erfährt nichts.');
+    return ok; }
+  function zugschnur(p){ if(!p.da||p.ort!=='kabine'){ log('fehl','Die Zugschnur hängt in der Kabine.'); return false; }
+    W.fl.notruf=true; log('aktion',p.name+' zieht die Notruf-Schnur.'); return true; }
+  function setStill(p,b){ p.still=b; log('aktion',p.name+(b?' bleibt regungslos.':' bewegt sich wieder.')); }
+  function setStrom(an){ if(an===W.strom) return; W.strom=an;
+    if(!an){ W.aus.schnapper.flur=false;W.aus.schnapper.becken=false;W.aus.ampelFlur=W.aus.ampelBecken=W.aus.innen='aus';W.aus.melde='aus';W.aus.summer=false; log('welt','Stromausfall: Beide Schnapper stromlos, beide Türen frei.'); }
+    else { log('welt','Strom ist wieder da: Die Steuerung startet neu.'); init(); } }
+  function setze(p,ort){ p.ort=ort;p.start=ort;p.fahrt=null; }
+
+  /* ---- ein Zeitschritt ---- */
+  const NORMAL=[Z.FREI,Z.BELEGT,Z.AUSTRITT,Z.PRUEFE,Z.EINTRITT,Z.VERLASSEN,Z.PRUEFE_EIN];
+  function schritt(dt){ W.t+=dt;
+    for(const p of W.personen){ if(!p.da||!p.fahrt) continue; const f=p.fahrt,k=(W.t-f.t0)/f.dauer;
+      if(!f.nur&&k>=0.5&&p.ort!==f.nach) p.ort=f.nach;
+      if(k>=1) p.fahrt=null; }
+    if(W.personen.some(p=>p.da&&p.ort==='kabine'&&(p.fahrt||!p.still))) W.tBewegungPhys=W.t;
+    for(const d of ['flur','becken']){ const T=W.tuer[d];
+      if(W.personen.some(p=>p.da&&p.fahrt&&p.fahrt.tuer===d)){ T.offen=true;T.freiSeit=null; }
+      else if(T.offen){ if(T.freiSeit===null) T.freiSeit=W.t;
+        if(T.schliesser&&W.t-T.freiSeit>=1.5){ T.offen=false;T.freiSeit=null; log('welt','Die '+TUER[d]+' fällt zu.'); } } }
+    const tasterAn=W.fl.taster,flurVorher=gesperrt('flur'),notrufAn=W.fl.notruf,ioA=W.fl.ioAussen,ioI=W.fl.ioInnen,zVor=S.zustand;
+    const laeuft=W.strom&&!W.spsHaengt;
+    if(laeuft) zyklus();
+    else if(W.korr&&notrufAn&&W.strom){ melde(M.NOTRUF,true); S.alarm_merker=true; } /* Notrufset meldet selbst */
+    if(tasterAn&&flurVorher&&gesperrt('flur')) auffaellig('taster','kritisch','Taster gedrückt, die Flurtür bleibt verriegelt. Der Fluchtweg ist nicht frei.');
+    if(notrufAn&&!((laeuft||(W.korr&&W.strom))&&(S.meldungen&M.NOTRUF))) auffaellig('notruf','kritisch','Notruf-Schnur gezogen, aber bei der Badeaufsicht kommt keine Notruf-Meldung an.');
+    if(ioA&&!W.korr&&zVor===Z.FREI&&S.zustand!==Z.EINTRITT) auffaellig('ioAussen','hinweis','Der Außenleser zeigt „gültig“, die Beckentür bleibt trotzdem zu. Der Gast erfährt nicht, warum.');
+    if(ioI&&S.zustand!==Z.AUSTRITT&&zVor!==Z.AUSTRITT) auffaellig('ioInnen','hinweis','Der Innenleser zeigt „gültig“, die Beckentür bleibt zu. Die Steuerung nimmt den Chip nur an, wenn die Flurtür verriegelt ist.');
+    W.fl.taster=W.fl.notruf=W.fl.ioInnen=W.fl.ioAussen=W.fl.reset=false;
+    const inKabine=W.personen.some(p=>p.da&&p.ort==='kabine');
+    waechter('schleuse',W.strom&&W.tuer.flur.offen&&W.tuer.becken.offen&&NORMAL.indexOf(S.zustand)>=0,'kritisch','Beide Türen stehen gleichzeitig offen. Die Schleuse ist durchbrochen.');
+    waechter('ohneChip',W.personen.some(p=>p.da&&!p.chip&&p.ort==='becken'&&p.start!=='becken'),'kritisch','Eine Person ohne gültigen Chip ist im Beckenbereich angekommen.');
+    waechter('gruen',W.strom&&W.aus.ampelFlur==='gruen'&&inKabine,'hinweis','Die Ampel zeigt grün, obwohl jemand in der Kabine ist. Der Melder erkennt nur Bewegung.');
+    waechter('fehlalarm',S.zustand===Z.ALARM&&(S.meldungen&M.ALARM_AUFM)&&!inKabine,'kritisch','Alarm bei der Badeaufsicht und zwei offene Türen, obwohl die Kabine leer ist.');
+    waechter('leerBelegt',laeuft&&S.zustand===Z.BELEGT&&!inKabine&&seit()>2,'hinweis','Die Steuerung führt die leere Kabine als belegt. Beide Türen sind verriegelt, niemand kommt hinein.');
+    waechter('flurOffen',laeuft&&W.tuer.flur.offen&&(W.t-S.t_flur_auf_seit>=60)&&(S.zustand===Z.FREI||S.zustand===Z.VERLASSEN)&&!(S.meldungen&M.FLUR_LANG),'kritisch','Die Flurtür steht seit 60 s offen. Die Kabine gilt so nie als leer, der Rückweg vom Becken ist gesperrt, und die Badeaufsicht bekommt keine Meldung.');
+    waechter('haengt',laeuft&&S.zustand===Z.FREI&&(S.meldungen&(M.NOTRUF|M.ALARM_AUFM)),'kritisch','Die Steuerung ist zurück im Normalbetrieb, ohne dass der Alarm quittiert wurde. Die Alarmmeldung bleibt am Leitstand stehen.');
+    szTick(); }
+
+  function szTick(){ const s=W.sz; if(!s||s.fertig||stumm) return; const schritte=(W.korr&&s.def.schritteK)||s.def.schritte,st=schritte[s.i];
+    if(!st){ s.fertig=true; if(hooks.tempo) hooks.tempo(1); if(hooks.ansage) hooks.ansage('Ergebnis',(W.korr&&s.def.ergebnisK)||s.def.ergebnis,true); return; }
+    if(!s.begonnen){ s.begonnen=true;s.t=W.t; if(hooks.tempo) hooks.tempo(st.tempo||1);
+      if(st.text&&hooks.ansage) hooks.ansage('Szenario · Schritt '+(s.i+1)+' von '+schritte.length,st.text,false);
+      if(st.text) log('szene',st.text); if(st.tu) st.tu(api); return; }
+    const dauer=W.t-s.t; const fertig=st.bis?(st.bis(api)||dauer>=(st.max||120)):dauer>=(st.warte||0);
+    if(fertig){ s.i++;s.begonnen=false; } }
+
+  function vorlauf(sek){ stumm=true; init(); for(let i=0;i<sek/DT;i++) schritt(DT); stumm=false; t0=W.t; auff.length=0; wAn={}; }
+
+  const api={W:W,S:S,P:P,auff:auff,schritt:schritt,vorlauf:vorlauf,gesperrt:gesperrt,kabine_leer:kabine_leer,bewegung:bewegung,
+    fahre:fahre,nurOeffnen:nurOeffnen,tuerSchliessen:tuerSchliessen,taster:taster,chip:chip,zugschnur:zugschnur,setStill:setStill,setStrom:setStrom,setze:setze,
+    reset:function(){ W.fl.reset=true; log('aktion','Badeaufsicht drückt „Alarm zurücksetzen“.'); },
+    setNot:function(b){ W.glt.notentriegelung=b; log('aktion',b?'Badeaufsicht löst die Notentriegelung aus.':'Badeaufsicht nimmt die Notentriegelung zurück.'); },
+    setSS:function(n){ W.ss=n; log('aktion','Schlüsselschalter auf Stellung '+n+'.'); },
+    uhr:function(){ return W.t-t0; }};
+  Object.defineProperty(api,'A',{get:function(){return W.personen[0];}});
+  Object.defineProperty(api,'B',{get:function(){return W.personen[1];}});
+  return api; }
+
+/* ============ Szenarien ============ */
+const rein=function(m){ return !m.A.fahrt&&!m.W.tuer.flur.offen; };
+const einziehen=[
+  {text:'Der Gast fährt vom Flur in die Kabine. Die Flurtür ist frei, die Ampel war grün.',tu:function(m){m.fahre(m.A,'kabine');},bis:rein,max:15},
+  {text:'Taster innen gedrückt: Die Flurtür verriegelt. Beide Türen zu, Ampeln rot.',tu:function(m){m.taster(m.A);},warte:6}];
+const SZENARIEN=[
+ {id:'regel',titel:'Regelablauf: Flur, Becken und zurück',kurz:'Der vorgesehene Weg eines Gasts mit gültigem Chip.',
+  schritte:einziehen.concat([
+   {text:'Der Gast zieht sich um. Solange er sich bewegt, bleibt der Aufmerksamkeitsmelder ruhig.',warte:20,tempo:5},
+   {text:'Chip am Innenleser: Die Beckentür ist für 10 s frei.',tu:function(m){m.chip(m.A,'innen');},warte:3},
+   {text:'Der Gast fährt zum Becken. Hinter ihm fällt die Tür zu und verriegelt sofort.',tu:function(m){m.fahre(m.A,'becken');},bis:function(m){return m.S.zustand===Z.PRUEFE;},max:20},
+   {text:'Leerprüfung: Erst nach 30 s ohne Bewegung wird die Flurtür wieder frei.',bis:function(m){return m.S.zustand===Z.FREI;},max:45,tempo:5},
+   {text:'Die Kabine ist frei, beide Ampeln zeigen grün.',warte:6},
+   {text:'Rückkehr vom Becken: Chip am Außenleser. Die Kabine ist leer, also verriegelt zuerst die Flurtür, dann wird die Beckentür frei.',tu:function(m){m.chip(m.A,'aussen');},warte:5},
+   {text:'Der Gast fährt in die Kabine. Tür zu, Zustand „belegt“.',tu:function(m){m.fahre(m.A,'kabine');},bis:function(m){return m.S.zustand===Z.BELEGT;},max:20},
+   {text:'Taster gedrückt: Die Flurtür wird frei.',tu:function(m){m.taster(m.A);},warte:5},
+   {text:'Der Gast verlässt die Kabine zum Flur.',tu:function(m){m.fahre(m.A,'flur');},bis:rein,max:15},
+   {text:'Die Ampel bleibt rot, bis die Kabine 30 s leer war.',bis:function(m){return m.S.zustand===Z.FREI&&m.W.aus.ampelFlur==='gruen';},max:50,tempo:5}]),
+  ergebnis:'Der Regelablauf funktioniert wie beschrieben. Es ist nie mehr als eine Tür frei, und nach jedem Durchgang prüft die Steuerung, ob die Kabine leer ist.'},
+ {id:'flurOffen',titel:'Flurtür bleibt offen stehen',kurz:'Ohne Türschließer: Was passiert, wenn jemand die Tür nicht zuzieht?',
+  aufbau:function(m){m.W.tuer.flur.schliesser=false;m.setze(m.A,'becken');m.B.da=true;m.B.chip=false;m.setze(m.B,'flur');},
+  schritte:[
+   {text:'Die Flurtür hat hier keinen Türschließer. Jemand im Flur öffnet sie, schaut hinein und lässt sie offen stehen.',tu:function(m){m.nurOeffnen(m.B,'flur');},warte:7},
+   {text:'Der Gast am Becken will zurück. Sein Chip ist gültig, aber die Tür bleibt zu: Mit offener Flurtür gilt die Kabine nie als leer.',tu:function(m){m.chip(m.A,'aussen');},warte:7},
+   {text:'Wir warten 90 s. Beide Ampeln zeigen rot. Am Leitstand erscheint nur „belegt“, keine Meldung „Flurtür zu lange offen“.',warte:90,tempo:20},
+   {text:'Zweiter Versuch am Außenleser: weiterhin gesperrt.',tu:function(m){m.chip(m.A,'aussen');},warte:6}],
+  ergebnis:'Eine offen stehende Flurtür legt die Kabine still. Der Rückweg vom Becken ist gesperrt, und die Badeaufsicht bekommt keinen Hinweis auf die Ursache. Die Türen müssen von selbst schließen.',
+  schritteK:[
+   {text:'Die Flurtür hat hier keinen Türschließer. Jemand im Flur öffnet sie, schaut hinein und lässt sie offen stehen.',tu:function(m){m.nurOeffnen(m.B,'flur');},warte:7},
+   {text:'Der Gast am Becken will zurück. Die Tür bleibt zu, das ändert auch die korrigierte Steuerung nicht. Die Ablehnung wird ihm aber am Außenleser angezeigt.',tu:function(m){m.chip(m.A,'aussen');},warte:7},
+   {text:'Nach 60 s geht jetzt die Meldung „Flurtür zu lange offen“ an die Badeaufsicht.',bis:function(m){return (m.S.meldungen&M.FLUR_LANG)!==0;},max:80,tempo:10},
+   {text:'Der Schwimmmeister sieht die Meldung und lässt die Tür schließen.',tu:function(m){m.tuerSchliessen(m.B,'flur');},warte:5},
+   {text:'Nach 30 s gilt die Kabine wieder als leer, die Ampeln werden grün.',bis:function(m){return m.W.aus.ampelFlur==='gruen';},max:45,tempo:5},
+   {text:'Jetzt gibt der Chip am Außenleser die Beckentür frei.',tu:function(m){m.chip(m.A,'aussen');},warte:6}],
+  ergebnisK:'Die offene Tür blockiert die Kabine weiterhin. Die Badeaufsicht erfährt es aber nach einer Minute und kann eingreifen. Türschließer bleiben die bessere Lösung.'},
+ {id:'nichtRein',titel:'Chip außen, aber nicht hineingefahren',kurz:'Der Gast öffnet die Beckentür und überlegt es sich anders.',
+  aufbau:function(m){m.setze(m.A,'becken');},
+  schritte:[
+   {text:'Chip am Außenleser: Die Flurtür verriegelt, die Beckentür wird frei.',tu:function(m){m.chip(m.A,'aussen');},warte:4},
+   {text:'Der Gast öffnet die Tür, bleibt aber draußen. Die Tür fällt wieder zu.',tu:function(m){m.nurOeffnen(m.A,'becken');},bis:function(m){return m.S.zustand===Z.BELEGT;},max:15},
+   {text:'Die Steuerung geht auf „belegt“. Die Kabine ist leer, beide Türen sind verriegelt, vom Flur kommt niemand hinein.',warte:8},
+   {text:'Nach drei Minuten ohne Bewegung: Voralarm. Meldeleuchte und Summer laufen in der leeren Kabine.',bis:function(m){return (m.S.meldungen&M.VORALARM)!==0;},max:200,tempo:20},
+   {text:'Eine Minute später: Alarm bei der Badeaufsicht, beide Türen werden frei.',bis:function(m){return m.S.zustand===Z.ALARM;},max:80,tempo:10},
+   {text:'Die Kabine bleibt so, bis jemand am Leitstand zurücksetzt.',warte:6}],
+  ergebnis:'Eine leere Kabine wird vier Minuten lang als belegt geführt und endet im Alarm mit zwei offenen Türen. Im Vorschlag ist das so vorgesehen; beim Gang zum Becken gibt es dagegen eine Leerprüfung.',
+  schritteK:[
+   {text:'Chip am Außenleser: Die Flurtür verriegelt, die Beckentür wird frei.',tu:function(m){m.chip(m.A,'aussen');},warte:4},
+   {text:'Der Gast öffnet die Tür, bleibt aber draußen. Die Tür fällt wieder zu.',tu:function(m){m.nurOeffnen(m.A,'becken');},bis:function(m){return m.S.zustand===Z.PRUEFE_EIN||m.S.zustand===Z.FREI;},max:15},
+   {text:'Die korrigierte Steuerung prüft jetzt auch beim Eintritt: Sie wartet 10 s auf Bewegung. Der Melder bleibt ruhig.',bis:function(m){return m.S.zustand===Z.FREI;},max:20},
+   {text:'Die Kabine ist wieder frei. Kein „belegt“, kein Alarm.',warte:7}],
+  ergebnisK:'Mit einer Leerprüfung auch beim Eintritt bleibt die Kabine nutzbar, und der Fehlalarm entfällt.'},
+ {id:'kontakt',titel:'Türkontakt der Beckentür fällt aus',kurz:'Kommt der Gast bei einem Kabelbruch noch zum Flur hinaus?',
+  schritte:einziehen.concat([
+   {text:'Der Türkontakt der Beckentür fällt aus. Die Steuerung sieht die Tür jetzt als „offen“ und meldet eine Störung.',tu:function(m){m.W.kontaktBeckenDefekt=true;},warte:6},
+   {text:'Der Gast will hinaus und drückt den Taster. Nichts passiert, auch kein Hinweiston.',tu:function(m){m.taster(m.A);},warte:6},
+   {text:'Noch einmal: Die Flurtür bleibt verriegelt.',tu:function(m){m.taster(m.A);},warte:6},
+   {text:'Erst die Notruf-Schnur gibt die Türen frei und alarmiert die Badeaufsicht.',tu:function(m){m.zugschnur(m.A);},warte:7}]),
+  ergebnis:'Der Taster entriegelt die Flurtür nur, wenn die Steuerung die Beckentür als geschlossen sieht. Bei defektem Türkontakt bleibt dem Gast nur die Notruf-Schnur. Der Fluchtweg sollte nicht von diesem Kontakt abhängen.',
+  schritteK:einziehen.concat([
+   {text:'Der Türkontakt der Beckentür fällt aus. Die Steuerung sieht die Tür jetzt als „offen“ und meldet eine Störung.',tu:function(m){m.W.kontaktBeckenDefekt=true;},warte:6},
+   {text:'Der Gast drückt den Taster. Die korrigierte Steuerung gibt die Flurtür immer frei, egal was der Kontakt der Beckentür meldet.',tu:function(m){m.taster(m.A);},warte:6},
+   {text:'Der Gast verlässt die Kabine zum Flur.',tu:function(m){m.fahre(m.A,'flur');},bis:rein,max:15},
+   {text:'Die Störung bleibt am Leitstand stehen, bis der Kontakt repariert ist.',warte:7}]),
+  ergebnisK:'Der Fluchtweg hängt nicht mehr vom Türkontakt der Beckentür ab. Die Störung wird trotzdem gemeldet.'},
+ {id:'wartet',titel:'Jemand wartet regungslos in der Kabine',kurz:'Kommt eine Person ohne Chip über die Kabine ins Bad?',
+  aufbau:function(m){m.setze(m.A,'becken');m.B.da=true;m.B.chip=false;m.setze(m.B,'flur');},
+  schritte:[
+   {text:'Eine Person ohne Chip geht vom Flur in die Kabine. Sie verriegelt nicht.',tu:function(m){m.fahre(m.B,'kabine');},bis:function(m){return !m.B.fahrt&&!m.W.tuer.flur.offen;},max:15},
+   {text:'Sie bleibt still stehen. Nach 30 s ohne Bewegung hält die Steuerung die Kabine für leer, die Ampeln werden grün.',tu:function(m){m.setStill(m.B,true);},bis:function(m){return m.W.aus.ampelFlur==='gruen';},max:50,tempo:5},
+   {text:'Ein Gast am Becken hält seinen Chip an den Außenleser. Die Steuerung verriegelt die Flurtür und gibt die Beckentür frei.',tu:function(m){m.chip(m.A,'aussen');},warte:4},
+   {text:'Die Tür geht auf. Die wartende Person geht hinaus ins Bad.',tu:function(m){m.fahre(m.A,'kabine');m.fahre(m.B,'becken');},bis:function(m){return m.B.ort==='becken'&&!m.B.fahrt&&!m.A.fahrt;},max:15},
+   {text:'Der Gast ist in der Kabine, die Person ohne Chip im Beckenbereich.',warte:6}],
+  ergebnis:'Der Melder erkennt Bewegung, keine Anwesenheit. Wer 30 s still steht, gilt als nicht vorhanden. Der Schutz gegen Zutritt ohne Ticket hält nur, solange sich die wartende Person bewegt.',
+  ergebnisK:'Das kann auch die korrigierte Steuerung nicht verhindern. Der Melder erkennt Bewegung, keine Anwesenheit. Dafür braucht es einen Sensor, der stehende Personen erkennt, oder eine andere Regel.'},
+ {id:'verdraengt',titel:'Notruf, danach Notentriegelung',kurz:'Was bleibt vom Alarm, wenn der Leitstand zusätzlich entriegelt?',
+  schritte:einziehen.concat([
+   {text:'Der Gast stürzt, zieht die Notruf-Schnur und bleibt liegen. Alarm: beide Türen frei, Meldeleuchte Dauerlicht.',tu:function(m){m.zugschnur(m.A);m.setStill(m.A,true);},warte:7},
+   {text:'Die Badeaufsicht löst zusätzlich die Notentriegelung aus.',tu:function(m){m.setNot(true);},warte:7},
+   {text:'Sie nimmt die Notentriegelung wieder zurück. Die Steuerung springt auf „frei“: Die Beckentür verriegelt, die Meldeleuchte geht aus. Niemand hat den Alarm quittiert.',tu:function(m){m.setNot(false);},warte:9},
+   {text:'Die Meldung „Notruf“ steht weiter am Leitstand. „Alarm zurücksetzen“ wirkt nicht mehr.',tu:function(m){m.reset();},warte:7},
+   {text:'Nach 30 s ohne Bewegung zeigt die Ampel grün. Der Gast liegt noch in der Kabine.',bis:function(m){return m.W.aus.ampelFlur==='gruen';},max:45,tempo:5}]),
+  ergebnis:'Die Notentriegelung verdrängt den Alarm. Danach verriegelt die Beckentür wieder, die Meldeleuchte geht aus, und die Notruf-Meldung lässt sich nicht mehr zurücksetzen. Der Alarm sollte gespeichert bleiben, bis ihn jemand quittiert.',
+  schritteK:einziehen.concat([
+   {text:'Der Gast stürzt, zieht die Notruf-Schnur und bleibt liegen. Alarm: beide Türen frei, Meldeleuchte Dauerlicht.',tu:function(m){m.zugschnur(m.A);m.setStill(m.A,true);},warte:7},
+   {text:'Die Badeaufsicht löst zusätzlich die Notentriegelung aus.',tu:function(m){m.setNot(true);},warte:7},
+   {text:'Sie nimmt die Notentriegelung zurück. Die korrigierte Steuerung hat den Alarm gespeichert und kehrt in den Alarm zurück: Türen frei, Meldeleuchte an.',tu:function(m){m.setNot(false);},warte:9},
+   {text:'Erst „Alarm zurücksetzen“ am Leitstand beendet den Alarm.',tu:function(m){m.reset();},warte:8}]),
+  ergebnisK:'Der Alarm bleibt bestehen, bis ihn jemand quittiert. Offen ist, ob das Quittieren aus der Ferne genügen soll oder ob vorher jemand in der Kabine gewesen sein muss.'},
+ {id:'nachlauf',titel:'Präsenzmelder mit langer Nachlaufzeit',kurz:'Der Melder hält sein Signal 15 s statt 2 s.',
+  aufbau:function(m){m.W.nachlaufPM=15;},
+  schritte:einziehen.concat([
+   {text:'Chip am Innenleser, die Beckentür wird frei.',tu:function(m){m.chip(m.A,'innen');},warte:3},
+   {text:'Der Gast fährt zum Becken, die Tür fällt hinter ihm zu.',tu:function(m){m.fahre(m.A,'becken');},bis:function(m){return m.S.zustand===Z.PRUEFE;},max:20},
+   {text:'Die Steuerung ignoriert den Melder 5 s lang. Der Melder hält sein Signal aber 15 s. Sie wertet das als Bewegung und geht zurück auf „belegt“.',bis:function(m){return m.S.zustand===Z.BELEGT;},max:20},
+   {text:'Die leere Kabine ist verriegelt. Nach vier Minuten folgt der Alarm.',bis:function(m){return m.S.zustand===Z.ALARM;},max:300,tempo:20},
+   {text:'Das passiert bei jedem Gang zum Becken.',warte:6}]),
+  ergebnis:'Hält der Melder sein Signal länger als 5 s, endet jeder Gang zum Becken in einer verriegelten leeren Kabine und im Fehlalarm. Der Melder braucht einen Impulsausgang oder eine Nachlaufzeit unter 5 s.',
+  schritteK:einziehen.concat([
+   {text:'Chip am Innenleser, die Beckentür wird frei.',tu:function(m){m.chip(m.A,'innen');},warte:3},
+   {text:'Der Gast fährt zum Becken, die Tür fällt hinter ihm zu.',tu:function(m){m.fahre(m.A,'becken');},bis:function(m){return m.S.zustand===Z.PRUEFE;},max:20},
+   {text:'Der Melder hält sein Signal noch 15 s. Die korrigierte Steuerung wartet, bis es abgefallen ist, und zählt erst dann die 30 s.',bis:function(m){return m.S.zustand===Z.FREI;},max:120,tempo:5},
+   {text:'Die Kabine ist wieder frei.',warte:7}]),
+  ergebnisK:'Die Leerprüfung funktioniert unabhängig von der Nachlaufzeit des Melders. Sie dauert nur entsprechend länger.'},
+ {id:'still',titel:'Gast sitzt drei Minuten still',kurz:'Die Kabine ist auch WC und Dusche. Was passiert bei ruhigem Sitzen?',
+  schritte:einziehen.concat([
+   {text:'Der Gast sitzt ruhig, zum Beispiel auf dem WC. Der Melder sieht keine Bewegung.',tu:function(m){m.setStill(m.A,true);},bis:function(m){return (m.S.meldungen&M.VORALARM)!==0;},max:200,tempo:20},
+   {text:'Nach drei Minuten: Voralarm. Die Meldeleuchte blinkt, der Summer läuft, am Leitstand erscheint „Voralarm“.',warte:8},
+   {text:'Der Gast bewegt sich. Der Voralarm endet sofort.',tu:function(m){m.setStill(m.A,false);},warte:8},
+   {text:'Bleibt er dagegen vier Minuten still, löst die Steuerung Alarm aus.',tu:function(m){m.setStill(m.A,true);},bis:function(m){return m.S.zustand===Z.ALARM;},max:260,tempo:20},
+   {text:'Beide Türen sind jetzt frei, auch die zum Beckenbereich.',warte:7}]),
+  ergebnis:'Drei Minuten ohne erkennbare Bewegung sind in einem WC- und Duschraum schnell erreicht. Der Melder muss auch kleine Bewegungen im Sitzen erfassen. Sonst kommt der Voralarm im Alltag häufig, und nach vier Minuten stehen beide Türen offen.'},
+ {id:'haengt',titel:'Die Steuerung bleibt stehen',kurz:'Programmfehler oder klebendes Relais: Kommt der Gast noch hinaus?',
+  schritte:einziehen.concat([
+   {text:'Die Steuerung bleibt stehen. Ihre Ausgänge bleiben bestromt, beide Türen verriegelt.',tu:function(m){m.W.spsHaengt=true;},warte:7},
+   {text:'Der Gast drückt den Taster: keine Reaktion.',tu:function(m){m.taster(m.A);},warte:6},
+   {text:'Er zieht die Notruf-Schnur: Die Türen bleiben zu, bei der Badeaufsicht kommt nichts an.',tu:function(m){m.zugschnur(m.A);},warte:8},
+   {text:'Erst wenn jemand vom Personal den Schlüsselschalter auf 2 dreht, werden die Türen frei.',tu:function(m){m.setSS(2);},warte:7}]),
+  ergebnis:'„Bei Ausfall der Steuerung öffnen beide Türen“ gilt nur, wenn ihre Ausgänge abfallen. Taster und Notruf laufen allein über das Programm. Steht es, hilft nur der Schlüsselschalter.',
+  schritteK:einziehen.concat([
+   {text:'Die Steuerung bleibt stehen. Das Überwachungsrelais fällt ab und macht beide Schnapper stromlos: Beide Türen sind frei.',tu:function(m){m.W.spsHaengt=true;},warte:8},
+   {text:'Der Gast zieht die Notruf-Schnur. Das Notrufset meldet unabhängig von der Steuerung an die Badeaufsicht.',tu:function(m){m.zugschnur(m.A);},warte:8},
+   {text:'Der Gast kann die Kabine zum Flur verlassen.',tu:function(m){m.fahre(m.A,'flur');},bis:rein,max:15},
+   {text:'Die Kabine bleibt offen, bis die Steuerung wieder läuft.',warte:6}]),
+  ergebnisK:'Mit Überwachungsrelais und eigenständigem Notrufset bleibt bei einem Ausfall der Steuerung niemand eingeschlossen. Der Preis: Solange sie steht, ist der Beckenbereich ohne Ticket erreichbar.'}
+];
+
+function starte(sz,hooks,korr){ const m=neuesModell(hooks); m.W.korr=!!korr; if(sz&&sz.aufbau) sz.aufbau(m); m.vorlauf(40);
+  if(sz) m.W.sz={def:sz,i:0,begonnen:false,fertig:false,t:0}; return m; }
+
+const KERN={P:P,Z:Z,M:M,MELDUNGEN:MELDUNGEN,SZENARIEN:SZENARIEN,starte:starte,DT:DT};
+if(typeof document==='undefined'){ globalThis.TUERMODELL=KERN; return; }
+
+/* ============ Oberfläche ============ */
+const $=function(id){return document.getElementById(id);};
+const reduziert=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let m,tempo=1,akk=0,letzte=performance.now(),gewaehlt='A',aktSig='',tonBis=0,ablehnBis=0,korr=false,aktSz=null,ledBis={innen:0,aussen:0},ledOk={innen:true,aussen:true};
+const winkel={flur:0,becken:0};
+const cache=new Map();
+function setText(el,t){ if(cache.get(el)!==t){ cache.set(el,t); el.textContent=t; } }
+function setKlasse(el,k){ if(cache.get(el)!==k){ cache.set(el,k); el.setAttribute('class',k); } }
+function mmss(s){ s=Math.max(0,Math.floor(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function dauer(s){ s=Math.max(0,s); return s<60?Math.ceil(s)+' s':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+' min'; }
+
+const hooks={
+  log:function(art,text,z){ const zeile=document.createElement('div'); const a=document.createElement('span'); a.className='z'; a.textContent=mmss(z);
+    const b=document.createElement('span'); b.className=art; b.textContent=text; zeile.append(a,b); const L=$('log'); L.prepend(zeile); while(L.childElementCount>250) L.lastChild.remove();
+    if(art==='aktion'||art==='fehl'){ const r=$('rueck'); r.textContent=text; r.className='rueck'+(art==='fehl'?' fehl':''); } },
+  auff:function(){ zeigeAuff(); },
+  ansage:function(marke,text,ergebnis){ const d=$('ansageDock'); d.hidden=(marke==='Freies Spiel'); d.textContent=marke.replace('Szenario · ','')+': '+text; $('ansageMarke').textContent=marke; $('ansageText').textContent=text; $('ansage').className='ansage'+(ergebnis?' ergebnis':''); },
+  tempo:function(t){ setTempo(t); },
+  ereignis:function(art,d){ const jetzt=performance.now(); if(art==='ton') tonBis=jetzt+1800; if(art==='ablehn') ablehnBis=jetzt+2500; if(art==='leser'){ ledBis[d.leser]=jetzt+1600; ledOk[d.leser]=d.ok; } }
+};
+
+function neuStart(sz){ $('log').textContent=''; $('rueck').textContent=''; cache.clear(); aktSig='';
+  aktSz=sz||null; m=KERN.starte(aktSz,hooks,korr); gewaehlt='A'; akk=0; setTempo(1);
+  document.querySelectorAll('[data-var]').forEach(function(b){ b.setAttribute('aria-pressed',String((b.dataset.var==='1')===korr)); });
+  $('varPille').textContent=korr?'mit Korrekturen':'Vorschlag';
+  $('varHinweis').textContent=(korr?'Korrekturvorschlag aus der Prüfung, nicht abgestimmt.':'Logik unverändert aus dem Pseudocode.')+' Umschalten setzt das Modell zurück und startet das laufende Szenario neu.';
+  if(!sz) hooks.ansage('Freies Spiel','Wählen Sie eine Person und steuern Sie sie mit den Schaltflächen. Türen, Taster, Leser und Zugschnur lassen sich auch direkt im Grundriss antippen.',false);
+  document.querySelectorAll('.sz').forEach(function(b){ b.setAttribute('aria-current',String(!!sz&&b.dataset.id===sz.id)); });
+  zeigeAuff(); }
+
+function setTempo(t){ tempo=t; document.querySelectorAll('[data-tempo]').forEach(function(b){ b.setAttribute('aria-pressed',String(Number(b.dataset.tempo)===t)); }); }
+
+function zeigeAuff(){ const U=$('auff'); U.textContent=''; $('auffLeer').hidden=m.auff.length>0;
+  m.auff.forEach(function(a){ const li=document.createElement('li'); li.className=a.stufe; const z=document.createElement('span'); z.className='z'; z.textContent=mmss(a.t)+(a.n>1?' · '+a.n+'×':'');
+    const t=document.createElement('span'); t.textContent=a.text; li.append(z,t); U.append(li); }); }
+
+function person(){ return gewaehlt==='A'?m.A:m.B; }
+function aktionen(p){ const W=m.W,a=[]; if(!p.da) return a; const tf=W.tuer.flur,tb=W.tuer.becken;
+  const zuF=!tf.offen&&m.gesperrt('flur'),zuB=!tb.offen&&m.gesperrt('becken'),v=p.rolli?'fahren':'gehen';
+  if(p.ort==='flur'){
+    a.push({k:'In die Kabine '+v,n:zuF?'Flurtür ist verriegelt':'durch die Flurtür',h:1,f:function(){m.fahre(p,'kabine');}});
+    a.push({k:'Flurtür nur öffnen',n:'hineinschauen, draußen bleiben',f:function(){m.nurOeffnen(p,'flur');}});
+    if(tf.offen) a.push({k:'Flurtür schließen',n:'von Hand zuziehen',f:function(){m.tuerSchliessen(p,'flur');}});
+  } else if(p.ort==='kabine'){
+    a.push({k:'Taster drücken',n:m.gesperrt('flur')?'Flurtür entriegeln':'Flurtür verriegeln',h:1,f:function(){m.taster(p);}});
+    a.push({k:'Chip an den Innenleser',n:p.chip?'Beckentür freigeben':'Chip ist ungültig',h:1,f:function(){m.chip(p,'innen');}});
+    a.push({k:'Zum Becken '+v,n:zuB?'Beckentür ist verriegelt':'durch die Beckentür',f:function(){m.fahre(p,'becken');}});
+    a.push({k:'Zum Flur '+v,n:zuF?'Flurtür ist verriegelt':'durch die Flurtür',f:function(){m.fahre(p,'flur');}});
+    a.push({k:'Notruf-Schnur ziehen',n:'Alarm an die Badeaufsicht',not:1,f:function(){m.zugschnur(p);}});
+    a.push({k:p.still?'Wieder bewegen':'Regungslos bleiben',n:p.still?'Melder sieht die Person wieder':'Sturz oder stilles Warten',f:function(){m.setStill(p,!p.still);}});
+    if(tf.offen) a.push({k:'Flurtür schließen',n:'von Hand zuziehen',f:function(){m.tuerSchliessen(p,'flur');}});
+    if(tb.offen) a.push({k:'Beckentür schließen',n:'von Hand zuziehen',f:function(){m.tuerSchliessen(p,'becken');}});
+  } else {
+    a.push({k:'Chip an den Außenleser',n:p.chip?'Zutritt zur Kabine anfordern':'Chip ist ungültig',h:1,f:function(){m.chip(p,'aussen');}});
+    a.push({k:'In die Kabine '+v,n:zuB?'Beckentür ist verriegelt':'durch die Beckentür',f:function(){m.fahre(p,'kabine');}});
+    a.push({k:'Beckentür nur öffnen',n:'aber draußen bleiben',f:function(){m.nurOeffnen(p,'becken');}});
+    if(tb.offen) a.push({k:'Beckentür schließen',n:'von Hand zuziehen',f:function(){m.tuerSchliessen(p,'becken');}});
+  }
+  return a; }
+
+function zeigeAktionen(){ const p=person(),a=aktionen(p),busy=!!p.fahrt; const sig=gewaehlt+busy+p.da+a.map(function(x){return x.k+x.n;}).join('|');
+  if(sig===aktSig) return; aktSig=sig; const box=$('aktionen'); box.textContent='';
+  if(!p.da){ const t=document.createElement('p'); t.className='leise'; t.textContent='Die zweite Person ist nicht dabei. Setzen Sie den Haken darunter, um sie einzublenden.'; box.append(t); return; }
+  a.forEach(function(x){ const b=document.createElement('button'); b.className='kn'+(x.h?' haupt':'')+(x.not?' not':''); b.disabled=busy;
+    const t=document.createElement('span'); t.textContent=x.k; const s=document.createElement('small'); s.textContent=x.n; b.append(t,s);
+    b.addEventListener('click',function(){ x.f(); aktSig=''; }); box.append(b); }); }
+
+const ANKER={flur:[472,82],kabine:[350,330],becken:[472,520]},TP={flur:[330,180],becken:[330,440]};
+function lerp(a,b,k){ return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]; }
+function ease(k){ return k<0?0:k>1?1:k*k*(3-2*k); }
+function pos(p){ const zwei=m.A.da&&m.B.da,off=zwei?(p.id==='A'?-42:48):0; const an=function(o){ return [ANKER[o][0]+off,ANKER[o][1]]; };
+  const f=p.fahrt; if(!f) return an(p.ort); const k=(m.W.t-f.t0)/f.dauer;
+  if(f.nur) return lerp(an(p.ort),TP[f.tuer],0.5*Math.sin(Math.PI*Math.min(1,Math.max(0,k))));
+  return k<0.5?lerp(an(f.von),TP[f.tuer],ease(k*2)):lerp(TP[f.tuer],an(f.nach),ease((k-0.5)*2)); }
+
+const BILD={gruen:'grün: frei',rot:'rot: belegt',rot_gruen:'rot und grün: Service',rot_blink:'rot blinkend: Alarm oder Störung',aus:'dunkel'};
+function ampelSvg(g,bild,blink){ const r=g.querySelector('.rot'),gr=g.querySelector('.gruen');
+  setKlasse(r,'lampe rot'+((bild==='rot'||bild==='rot_gruen'||(bild==='rot_blink'&&blink))?' an':''));
+  setKlasse(gr,'lampe gruen'+((bild==='gruen'||bild==='rot_gruen')?' an':'')); }
+function ampelZeile(r,g,t,bild,blink,texte){ setKlasse(r,(bild==='rot'||bild==='rot_gruen'||(bild==='rot_blink'&&blink))?'rot':''); setKlasse(g,(bild==='gruen'||bild==='rot_gruen')?'gruen':''); setText(t,(texte||BILD)[bild]); }
+const BILD_INNEN={gruen:'grün: Flurtür frei',rot:'rot: Flurtür verriegelt',rot_gruen:'rot und grün: Service',rot_blink:'rot blinkend: Alarm',aus:'dunkel'};
+
+function zeichne(dtR,jetzt){ const W=m.W,S=m.S,blink=reduziert||Math.floor(jetzt/450)%2===0;
+  setText($('uhr'),mmss(m.uhr()));
+  ['flur','becken'].forEach(function(d){ const ziel=W.tuer[d].offen?78:0; winkel[d]+=(ziel-winkel[d])*(reduziert?1:Math.min(1,dtR*9));
+    const el=$(d==='flur'?'blattFlur':'blattBecken'); el.setAttribute('transform','rotate('+((d==='flur'?-1:1)*winkel[d]).toFixed(1)+' 290 '+(d==='flur'?180:440)+')');
+    const b=$(d==='flur'?'badgeFlur':'badgeBecken'),g=m.gesperrt(d); const art=W.tuer[d].offen?'offen':(g?'zu':'frei');
+    setKlasse(b,'badge '+art); setText(b.querySelector('text'),art==='offen'?'offen':(g?'verriegelt':'frei'));
+    const st=$(d==='flur'?'stFlur':'stBecken'); const sig=art+g; if(cache.get(st)!==sig){ cache.set(st,sig); st.textContent='';
+      const p1=document.createElement('span'); p1.className='pille '+(g?'zu':'frei'); p1.textContent=g?'Schnapper verriegelt':'Schnapper frei';
+      const p2=document.createElement('span'); p2.className='pille'+(W.tuer[d].offen?' offen':''); p2.textContent=W.tuer[d].offen?'Tür offen':'Tür zu'; st.append(p1,' ',p2); } });
+  [m.A,m.B].forEach(function(p){ const g=$(p.id==='A'?'figA':'figB'); g.setAttribute('visibility',p.da?'visible':'hidden'); if(!p.da) return;
+    const q=pos(p); g.setAttribute('transform','translate('+q[0].toFixed(1)+','+q[1].toFixed(1)+')');
+    setKlasse(g,'pfigur'+(p.id==='B'?' b':'')+(gewaehlt===p.id?' gewaehlt':'')); setText(g.querySelector('.st'),(p.chip?'mit Chip':'ohne Chip')+(p.still?' · regungslos':'')); });
+  const aus=W.aus; ampelSvg($('ampelFlur'),aus.ampelFlur,blink); ampelSvg($('ampelBecken'),aus.ampelBecken,blink); ampelSvg($('ampelInnen'),aus.innen,blink);
+  ampelZeile($('lFlurR'),$('lFlurG'),$('tFlur'),aus.ampelFlur,blink); ampelZeile($('lBeckenR'),$('lBeckenG'),$('tBecken'),aus.ampelBecken,blink); ampelZeile($('lInnenR'),$('lInnenG'),$('tInnen'),aus.innen,blink,BILD_INNEN);
+  const mAn=aus.melde==='dauer'||(aus.melde==='blink'&&blink); setKlasse($('meldeLampe'),'lampe amber'+(mAn?' an':'')); setKlasse($('lMelde'),mAn?'amber':'');
+  setText($('tMelde'),aus.melde==='dauer'?'Dauerlicht: Alarm ausgelöst':aus.melde==='blink'?'blinkt, Summer an: Voralarm':'aus');
+  setKlasse($('gMelde'),'geraet'+(aus.summer?' summt':'')+($('gMelde').dataset.h?' hervor':''));
+  const bew=W.strom&&m.bewegung(); setKlasse($('gMelder'),'geraet melder'+(bew?' aktiv':'')+($('gMelder').dataset.h?' hervor':''));
+  setText($('stMelder'),!W.strom?'ohne Strom':bew?'meldet Bewegung':(W.t-W.tBewegungPhys>1e6?'ruhig':'ruhig seit '+dauer(W.t-W.tBewegungPhys-W.nachlaufPM)));
+  $('tonText').setAttribute('visibility',jetzt<tonBis?'visible':'hidden'); $('ablehnText').setAttribute('visibility',jetzt<ablehnBis?'visible':'hidden');
+  ['innen','aussen'].forEach(function(l){ setKlasse($(l==='innen'?'ledInnen':'ledAussen'),jetzt<ledBis[l]?(ledOk[l]?'ledok':'lednio'):'lampe'); });
+  $('schluesselZeiger').setAttribute('transform','rotate('+(W.ss*55)+')'); setText($('schluesselText'),'Stellung '+W.ss);
+  $('stromText').setAttribute('visibility',W.strom?'hidden':'visible');
+  const mg=W.strom?S.meldungen:0,MM=KERN.M,leitAlarm=(mg&(MM.NOTRUF|MM.ALARM_AUFM))!==0,leitStoer=(mg&(MM.VORALARM|MM.UNBEFUGT|MM.STOER_LESER|MM.FLUR_LANG|MM.BECKEN_LANG|MM.SERVICE_LANGE|MM.NOTENT|MM.OVERRIDE))!==0;
+  setKlasse($('leitLampe'),'lampe rot'+((leitAlarm&&blink)||(!leitAlarm&&leitStoer)?' an':''));
+  setText($('leitText'),!W.strom?'ohne Verbindung':(mg&MM.NOTRUF)?'Notruf':(mg&MM.ALARM_AUFM)?'Alarm':(mg&MM.VORALARM)?'Voralarm':leitStoer?'Meldung liegt an':(mg&MM.BELEGT)?'Kabine belegt':'Kabine frei');
+
+  const notfall=S.zustand===KERN.Z.ALARM||S.zustand===KERN.Z.NOTENT||S.zustand===KERN.Z.OVERRIDE;
+  if(!W.strom){ setText($('zustand'),'OHNE STROM'); setKlasse($('zustand'),'zustand notfall'); setText($('zustandText'),'Die Steuerung ist aus. Beide Schnapper sind stromlos, beide Türen frei.'); }
+  else { setText($('zustand'),S.zustand+(W.spsHaengt?' · steht':'')); setKlasse($('zustand'),'zustand'+(notfall||W.spsHaengt?' notfall':''));
+    setText($('zustandText'),W.spsHaengt?'Die Steuerung arbeitet nicht mehr. Ihre Ausgänge bleiben, wie sie zuletzt waren. Taster, Leser und Zugschnur werden nicht ausgewertet.':ZTEXT[S.zustand]); }
+  const u=[],Zs=KERN.Z,Pp=KERN.P,sz=W.t-S.t_zustand;
+  if(W.strom&&!W.spsHaengt){
+    if(S.zustand===Zs.BELEGT){ const ruhe=W.t-S.t_letzte_bewegung; u.push(ruhe<Pp.T_VORALARM?'Voralarm in '+dauer(Pp.T_VORALARM-ruhe)+', wenn sich nichts bewegt':'Alarm in '+dauer(Pp.T_VORALARM+Pp.T_ALARM_NACH_VOR-ruhe)); }
+    if((S.zustand===Zs.AUSTRITT||S.zustand===Zs.EINTRITT)&&!S.becken_war_offen) u.push('Beckentür noch '+dauer(Pp.T_FREIGABE_BECKEN-sz)+' frei');
+    if(S.zustand===Zs.PRUEFE) u.push(!W.korr?'Leerprüfung noch '+dauer(Pp.T_LEER-sz):m.bewegung()?'wartet, bis der Melder ruhig ist':'Leerprüfung noch '+dauer(Pp.T_LEER-(W.t-S.t_letzte_bewegung)));
+    if(S.zustand===Zs.PRUEFE_EIN) u.push('wartet noch '+dauer(10-sz)+' auf Bewegung');
+    if(S.zustand===Zs.FREI||S.zustand===Zs.VERLASSEN){ if(m.kabine_leer()) u.push('Kabine gilt als leer'); else if(W.tuer.flur.offen) u.push('Flurtür offen: Kabine gilt nicht als leer'); else u.push('Kabine gilt als leer in '+dauer(Math.max(Pp.T_LEER-(W.t-S.t_flur_zu_seit),Pp.T_LEER-(W.t-S.t_letzte_bewegung)))); }
+    if(S.zustand===Zs.SERVICE&&sz<Pp.T_SERVICE_MAX) u.push('Hinweis an den Leitstand in '+dauer(Pp.T_SERVICE_MAX-sz));
+  }
+  setText($('uhren'),u.join('\n')); $('uhren').style.whiteSpace='pre-line';
+
+  KERN.MELDUNGEN.forEach(function(x,i){ setKlasse(meldLi[i],((S.meldungen&x[0])&&W.strom?'an':'')+(x[2]?' alarm':'')); });
+  const gn=$('gltNot'); gn.setAttribute('aria-pressed',String(W.glt.notentriegelung)); setText(gn,W.glt.notentriegelung?'Notentriegelung zurücknehmen':'Notentriegelung auslösen'); setKlasse(gn,'kn'+(W.glt.notentriegelung?' not':''));
+  document.querySelectorAll('[data-ss]').forEach(function(b){ b.setAttribute('aria-pressed',String(Number(b.dataset.ss)===W.ss)); });
+  document.querySelectorAll('.pwahl').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.p===gewaehlt)); });
+  $('cbChipA').checked=m.A.chip; $('cbB').checked=m.B.da; $('cbChipB').checked=m.B.chip; $('cbNeben').checked=W.glt.nebensaison;
+  $('cbSchlF').checked=W.tuer.flur.schliesser; $('cbSchlB').checked=W.tuer.becken.schliesser; $('cbKontakt').checked=W.kontaktBeckenDefekt; $('cbAbus').checked=W.abusStoerung;
+  $('cbHaengt').checked=W.spsHaengt; $('cbStrom').checked=!W.strom; if(document.activeElement!==$('selNach')) $('selNach').value=String(W.nachlaufPM);
+  zeigeAktionen(); }
+
+function frame(jetzt){ const dtR=Math.min(0.1,(jetzt-letzte)/1000); letzte=jetzt; akk+=dtR*tempo; let n=0;
+  while(akk>=KERN.DT&&n<800){ m.schritt(KERN.DT); akk-=KERN.DT; n++; } if(n>=800) akk=0;
+  zeichne(dtR,jetzt); requestAnimationFrame(frame); }
+
+/* ---- Aufbau der festen Teile ---- */
+const meldLi=KERN.MELDUNGEN.map(function(x){ const li=document.createElement('li'); const i=document.createElement('i'); const s=document.createElement('span'); s.textContent=x[1]; li.append(i,s); $('meld').append(li); return li; });
+KERN.SZENARIEN.forEach(function(sz){ const b=document.createElement('button'); b.className='sz'; b.dataset.id=sz.id; const t=document.createElement('b'); t.textContent=sz.titel; const s=document.createElement('span'); s.textContent=sz.kurz; b.append(t,s);
+  b.addEventListener('click',function(){ neuStart(sz); $('plan').scrollIntoView({block:'nearest',behavior:reduziert?'auto':'smooth'}); }); $('szliste').append(b); });
+
+document.querySelectorAll('[data-tempo]').forEach(function(b){ b.addEventListener('click',function(){ setTempo(Number(b.dataset.tempo)); }); });
+$('neu').addEventListener('click',function(){ neuStart(null); });
+document.querySelectorAll('[data-var]').forEach(function(b){ b.addEventListener('click',function(){ const neu=b.dataset.var==='1'; if(neu===korr) return; korr=neu; neuStart(aktSz); }); });
+document.querySelectorAll('.pwahl').forEach(function(b){ b.addEventListener('click',function(){ gewaehlt=b.dataset.p; if(gewaehlt==='B'&&!m.B.da){ m.B.da=true; m.setze(m.B,'flur'); } aktSig=''; }); });
+$('figA').addEventListener('click',function(e){ e.stopPropagation(); gewaehlt='A'; aktSig=''; });
+$('figB').addEventListener('click',function(e){ e.stopPropagation(); gewaehlt='B'; aktSig=''; });
+document.querySelectorAll('.zone').forEach(function(z){ z.addEventListener('click',function(){ const p=person(),ziel=z.dataset.zone; if(!p.da||p.ort===ziel) return;
+  if((p.ort==='flur'&&ziel==='becken')||(p.ort==='becken'&&ziel==='flur')){ const r=$('rueck'); r.textContent='Der Weg führt nur durch die Kabine. Klicken Sie zuerst in die Kabine.'; r.className='rueck fehl'; return; }
+  m.fahre(p,ziel); aktSig=''; }); });
+const GERAET={taster:function(p){m.taster(p);},leserInnen:function(p){m.chip(p,'innen');},leserAussen:function(p){m.chip(p,'aussen');},zugschnur:function(p){m.zugschnur(p);}};
+document.querySelectorAll('.geraet').forEach(function(g){ const f=GERAET[g.dataset.g]; if(!f){ g.style.cursor='default'; return; } g.addEventListener('click',function(e){ e.stopPropagation(); f(person()); aktSig=''; }); });
+document.querySelectorAll('tr[data-g]').forEach(function(tr){ const art=tr.dataset.g; const ziele=Array.prototype.filter.call(document.querySelectorAll('.geraet'),function(g){ return g.dataset.g===art||(art==='leserInnen'&&g.dataset.g==='leserAussen'); });
+  const an=function(b){ ziele.forEach(function(g){ if(b) g.dataset.h='1'; else delete g.dataset.h; g.classList.toggle('hervor',b); cache.delete(g); }); };
+  tr.addEventListener('mouseenter',function(){an(true);}); tr.addEventListener('mouseleave',function(){an(false);}); });
+$('gltReset').addEventListener('click',function(){ m.reset(); });
+$('gltNot').addEventListener('click',function(){ m.setNot(!m.W.glt.notentriegelung); });
+document.querySelectorAll('[data-ss]').forEach(function(b){ b.addEventListener('click',function(){ m.setSS(Number(b.dataset.ss)); }); });
+const notiz=function(t){ hooks.log('welt',t,m.uhr()); };
+$('cbChipA').addEventListener('change',function(e){ m.A.chip=e.target.checked; aktSig=''; });
+$('cbChipB').addEventListener('change',function(e){ m.B.chip=e.target.checked; aktSig=''; });
+$('cbB').addEventListener('change',function(e){ m.B.da=e.target.checked; if(e.target.checked) m.setze(m.B,'flur'); else if(gewaehlt==='B') gewaehlt='A'; aktSig=''; });
+$('cbNeben').addEventListener('change',function(e){ m.W.glt.nebensaison=e.target.checked; notiz(e.target.checked?'Leitstand schaltet auf Nebensaison.':'Leitstand schaltet auf Saisonbetrieb.'); });
+$('cbSchlF').addEventListener('change',function(e){ m.W.tuer.flur.schliesser=e.target.checked; });
+$('cbSchlB').addEventListener('change',function(e){ m.W.tuer.becken.schliesser=e.target.checked; });
+$('selNach').addEventListener('change',function(e){ m.W.nachlaufPM=Number(e.target.value); notiz('Präsenzmelder hält sein Signal jetzt '+e.target.value+' s.'); });
+$('cbKontakt').addEventListener('change',function(e){ m.W.kontaktBeckenDefekt=e.target.checked; notiz(e.target.checked?'Türkontakt der Beckentür fällt aus.':'Türkontakt der Beckentür arbeitet wieder.'); });
+$('cbAbus').addEventListener('change',function(e){ m.W.abusStoerung=e.target.checked; notiz(e.target.checked?'ABUS meldet eine Störung der Leser.':'ABUS-Störung behoben.'); });
+$('cbHaengt').addEventListener('change',function(e){ m.W.spsHaengt=e.target.checked; notiz(e.target.checked?'Die Steuerung hängt. Ihre Ausgänge bleiben stehen.':'Die Steuerung läuft wieder.'); });
+$('cbStrom').addEventListener('change',function(e){ m.setStrom(!e.target.checked); });
+
+/* Schmale Bildschirme: Ausschnitt auf Kabine 1 mit Vorraum und Becken, damit nichts seitlich herausläuft */
+const mqSchmal=window.matchMedia('(max-width: 720px)');
+function planAnpassen(){ const s=mqSchmal.matches,p=$('plan'); p.setAttribute('viewBox',s?'176 34 390 546':'0 0 820 580'); p.classList.toggle('schmal',s); }
+if(mqSchmal.addEventListener) mqSchmal.addEventListener('change',planAnpassen); planAnpassen();
+/* größere Tippflächen für Taster, Leser und Zugschnur */
+document.querySelectorAll('.geraet').forEach(function(g){ if(!GERAET[g.dataset.g]) return; const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('r','19'); if(g.dataset.g==='zugschnur') c.setAttribute('cy','13'); c.setAttribute('fill','transparent'); g.insertBefore(c,g.firstChild); });
+
+neuStart(null);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
